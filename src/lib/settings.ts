@@ -1,0 +1,90 @@
+import { dbAll, dbRun } from "./db";
+import { AdminSettings, PublicSettings } from "@/types/honyme";
+
+const SETTING_KEYS: Array<keyof AdminSettings> = [
+  "site_name",
+  "daily_free_limit",
+  "max_duration_sec",
+  "pro_price_inr",
+  "pixabay_api_key",
+  "coverr_api_key",
+  "pexels_api_key",
+  "ai_provider",
+  "ai_model",
+  "openai_api_key",
+  "gemini_api_key",
+  "groq_api_key",
+  "nvidia_api_key",
+  "razorpay_key_id",
+  "razorpay_key_secret",
+  "razorpay_mode",
+];
+
+export async function getAllSettings(): Promise<AdminSettings> {
+  const rows = await dbAll<{ key: string; value: string }>(
+    "SELECT key, value FROM honyme_settings"
+  );
+  const map: Record<string, string> = {};
+  for (const r of rows) map[r.key] = r.value;
+
+  const prov = map.ai_provider;
+  const ai_provider: AdminSettings["ai_provider"] =
+    prov === "gemini" || prov === "groq" || prov === "nvidia" ? prov : "openai";
+
+  return {
+    site_name: map.site_name || "Honyme AI",
+    daily_free_limit: map.daily_free_limit || "3",
+    max_duration_sec: map.max_duration_sec || "50",
+    pro_price_inr: map.pro_price_inr || "299",
+    pixabay_api_key: map.pixabay_api_key || "",
+    coverr_api_key: map.coverr_api_key || "",
+    pexels_api_key: map.pexels_api_key || "",
+    ai_provider,
+    ai_model: map.ai_model || "gpt-4o-mini",
+    openai_api_key: map.openai_api_key || "",
+    gemini_api_key: map.gemini_api_key || "",
+    groq_api_key: map.groq_api_key || "",
+    nvidia_api_key: map.nvidia_api_key || "",
+    razorpay_key_id: map.razorpay_key_id || "",
+    razorpay_key_secret: map.razorpay_key_secret || "",
+    razorpay_mode: map.razorpay_mode === "live" ? "live" : "test",
+  };
+}
+
+export async function getPublicSettings(): Promise<PublicSettings> {
+  const s = await getAllSettings();
+  return {
+    siteName: s.site_name,
+    dailyFreeLimit: Math.max(1, Number.parseInt(s.daily_free_limit, 10) || 3),
+    maxDurationSec: Math.min(60, Math.max(15, Number.parseInt(s.max_duration_sec, 10) || 50)),
+    proPriceInr: Math.max(1, Number.parseInt(s.pro_price_inr, 10) || 299),
+    pixabayConfigured: Boolean(s.pixabay_api_key.trim() || process.env.PIXABAY_API_KEY),
+    coverrConfigured: Boolean(s.coverr_api_key.trim() || process.env.COVERR_API_KEY),
+    aiConfigured: Boolean(
+      s.openai_api_key.trim() ||
+        s.gemini_api_key.trim() ||
+        s.groq_api_key.trim() ||
+        s.nvidia_api_key.trim()
+    ),
+    razorpayConfigured: Boolean(
+      s.razorpay_key_id.trim().startsWith("rzp_") && s.razorpay_key_secret.trim()
+    ),
+    razorpayMode: s.razorpay_mode,
+  };
+}
+
+export async function updateSettings(partial: Partial<AdminSettings>): Promise<AdminSettings> {
+  const nowIso = new Date().toISOString();
+  for (const key of SETTING_KEYS) {
+    if (partial[key] !== undefined) {
+      await dbRun(
+        `INSERT INTO honyme_settings (key, value, updated_at) VALUES (?, ?, ?)
+         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = EXCLUDED.updated_at`,
+        key,
+        String(partial[key]).trim(),
+        nowIso
+      );
+    }
+  }
+  return getAllSettings();
+}

@@ -14,9 +14,12 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Honyme AI — Voice ya Script Daalo, 50 Second ka Video Taiyaar",
+  title: "Honyme AI — Direct Stories. Not Timelines.",
   description:
-    "Script ko scenes mein todo, multi-source free clips lagao, Hinglish/Hindi captions sync karo aur browser mein 50s MP4 download karo.",
+    "Turn any script or voice recording into a studio-grade motion film with precision captions and multi-format MP4 export.",
+  icons: {
+    icon: "/honyme-logo.jpg",
+  },
 };
 
 export default function RootLayout({

@@ -44,7 +44,7 @@ export default function SignupPage() {
         <div className="rounded-2xl border border-white/[0.08] bg-[#0D0D10] p-7">
           <h1 className="text-xl font-bold text-white">Create Honyme AI Account</h1>
           <p className="mt-1 text-xs text-zinc-400">
-            Free me roz 3 videos banayein aur cloud me save karein.
+            Start directing cinema-grade videos directly from your script or voice.
           </p>
 
           {err && (
@@ -96,9 +96,9 @@ export default function SignupPage() {
           </form>
 
           <p className="mt-4 text-center text-xs text-zinc-400">
-            Pehle se account hai?{" "}
+            Already have an account?{" "}
             <Link href="/login" className="font-semibold text-[#FF5A1F] hover:underline">
-              Login
+              Sign In
             </Link>
           </p>
         </div>

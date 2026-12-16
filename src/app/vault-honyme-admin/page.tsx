@@ -115,7 +115,7 @@ export default function SecretHonymeAdminPage() {
           <ShieldCheck className="mx-auto h-10 w-10 text-[#FF5A1F]" />
           <h1 className="mt-4 text-xl font-bold">Admin Access Required</h1>
           <p className="mt-2 text-xs text-zinc-400">
-            Admin ID (`admin@honyme.ai`) se login karein.
+            Please sign in with the administrator account (`admin@honyme.ai`).
           </p>
           <Link
             href="/login"

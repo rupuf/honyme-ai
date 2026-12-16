@@ -53,7 +53,7 @@ const CAPTION_STYLES: Array<{ id: CaptionStyleId; label: string }> = [
 ];
 
 const SAMPLE_SCRIPT =
-  "90% log subah uthte hi phone check karte hain aur poora din stress mein rehta hai. Agar aap sirf pehle 20 minute bina screen ke bitayein, toh aapka focus double ho sakta hai. Chhoti habit badlo, life apne aap badlegi. Save karo aur roz try karo!";
+  "Most creators spend hours editing before realizing nobody watched past the first three seconds. When your visuals move with your voice, retention changes overnight. Paste your narrative here, direct every scene, and export in seconds.";
 
 function StudioInner() {
   const searchParams = useSearchParams();
@@ -63,7 +63,7 @@ function StudioInner() {
   const [projectId, setProjectId] = useState<string>("");
   const [title, setTitle] = useState("My 50s Creator Video");
   const [script, setScript] = useState(SAMPLE_SCRIPT);
-  const [language, setLanguage] = useState<"Hinglish" | "English">("Hinglish");
+  const [language, setLanguage] = useState<"Hinglish" | "English">("English");
   const [format, setFormat] = useState<AspectFormat>("9:16");
   const [captionStyle, setCaptionStyle] = useState<CaptionStyleId>("bold-pop");
   const [captionMode, setCaptionMode] = useState<CaptionScriptMode>("roman");
@@ -120,7 +120,7 @@ function StudioInner() {
 
   const handleGenerateScenes = async () => {
     if (!script.trim()) {
-      setErrorMsg("Pehle script type karein ya voice record karein.");
+      setErrorMsg("Please enter a script or record your voice first.");
       return;
     }
     setErrorMsg(null);
@@ -204,7 +204,7 @@ function StudioInner() {
 
       setIsRecording(true);
     } catch {
-      setErrorMsg("Mic permission nahi mila. Browser mic allow karein ya script type karein.");
+      setErrorMsg("Microphone permission denied. Please allow mic access or type your script.");
     }
   };
 
@@ -349,7 +349,7 @@ function StudioInner() {
 
   const handleSaveProject = async () => {
     if (!user) {
-      setErrorMsg("Project save karne ke liye login karein.");
+      setErrorMsg("Please sign in to save your project.");
       return;
     }
     setIsSaving(true);
@@ -395,11 +395,11 @@ function StudioInner() {
   const handleRenderMp4 = async () => {
     setErrorMsg(null);
     if (scenes.length === 0) {
-      setErrorMsg("Pehle 'Generate Scenes & Clips' par click karein.");
+      setErrorMsg("Please generate scenes first.");
       return;
     }
     if (totalDuration > publicSettings.maxDurationSec + 5) {
-      setErrorMsg(`Total video duration ${publicSettings.maxDurationSec}s ke andar rakhein.`);
+      setErrorMsg(`Keep total duration within ${publicSettings.maxDurationSec}s.`);
       return;
     }
     if (access && !access.canExport) {
@@ -490,7 +490,7 @@ function StudioInner() {
           <div className="space-y-5 lg:col-span-5">
             <div className="rounded-2xl border border-white/[0.08] bg-[#0D0D10] p-5">
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold text-white">1. Script ya Voice Daalo</h2>
+                <h2 className="text-sm font-bold text-white">1. Script or Voice Input</h2>
                 <div className="flex items-center gap-2">
                   <div className="flex rounded-lg border border-white/10 bg-[#060607] p-0.5 text-[11px]">
                     {(["Hinglish", "English"] as const).map((l) => (
@@ -534,12 +534,12 @@ function StudioInner() {
                 rows={6}
                 value={script}
                 onChange={(e) => setScript(e.target.value)}
-                placeholder="Apna 50-second script yahan type ya paste karein..."
+                placeholder="Type or paste your narrative script here..."
                 className="mt-3 w-full rounded-xl border border-white/10 bg-[#060607] p-3 text-xs leading-relaxed text-white placeholder:text-zinc-500 focus:border-[#FF5A1F] focus:outline-none"
               />
               {voiceoverBlob && (
                 <p className="mt-1.5 text-[11px] text-emerald-400">
-                  ✓ Voiceover recorded ({Math.round(voiceoverBlob.size / 1024)} KB) — MP4 export me auto-sync hoga.
+                  ✓ Voiceover recorded ({Math.round(voiceoverBlob.size / 1024)} KB) — synced automatically on export.
                 </p>
               )}
 
@@ -577,7 +577,7 @@ function StudioInner() {
                 ) : (
                   <Layers className="h-4 w-4" />
                 )}
-                <span>{isSplitting ? "Generating Matching Video..." : "Generate Matching Video"}</span>
+                <span>{isSplitting ? "Directing Scenes..." : "Generate Video Scenes"}</span>
               </button>
             </div>
 
@@ -590,7 +590,7 @@ function StudioInner() {
                   onClick={() => setCaptionMode(captionMode === "roman" ? "devanagari" : "roman")}
                   className="rounded-lg border border-white/15 bg-white/[0.05] px-2.5 py-1 text-[11px] font-bold text-amber-300"
                 >
-                  {captionMode === "roman" ? "Roman Hinglish" : "देवनागरी Hindi"}
+                  {captionMode === "roman" ? "Latin Script" : "Devanagari Script"}
                 </button>
               </div>
 
@@ -683,10 +683,10 @@ function StudioInner() {
               <div className="flex min-h-[420px] flex-col items-center justify-center rounded-2xl border border-dashed border-white/15 bg-[#0D0D10] p-8 text-center">
                 <Film className="h-10 w-10 text-[#FF5A1F]" />
                 <h3 className="mt-4 text-base font-bold text-white">
-                  Left side me script daal kar &ldquo;Generate Matching Video&rdquo; dabao
+                  Enter your script and click &ldquo;Generate Video Scenes&rdquo;
                 </h3>
                 <p className="mt-2 max-w-md text-xs text-zinc-400">
-                  Honyme AI aapke script ko scenes me todega aur har scene ke liye matching video clips aur captions automatic taiyaar karega.
+                  Honyme AI automatically breaks your narrative into timed visual scenes with synchronized motion captions.
                 </p>
               </div>
             ) : (
@@ -783,7 +783,7 @@ function StudioInner() {
                               handleSceneSearch(activeScene.id, (e.target as HTMLInputElement).value);
                             }
                           }}
-                          placeholder="Apna keyword search karein (Press Enter)..."
+                          placeholder="Search custom visual keyword (Press Enter)..."
                           className="w-full bg-transparent text-xs text-white focus:outline-none"
                         />
                       </div>
@@ -806,7 +806,7 @@ function StudioInner() {
                       </button>
                       <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#FF5A1F]/40 bg-[#FF5A1F]/15 px-3 py-1.5 text-xs font-bold text-[#FF5A1F] hover:bg-[#FF5A1F]/25">
                         <Upload className="h-3.5 w-3.5" />
-                        <span>Apni Media</span>
+                        <span>Upload Media</span>
                         <input
                           type="file"
                           accept="video/*,image/*"
@@ -868,7 +868,7 @@ function StudioInner() {
                                 <button
                                   type="button"
                                   onClick={() => handleHideClip(activeScene.id, clip)}
-                                  title="Ye clip mat dikhao"
+                                  title="Hide this clip"
                                   className="hover:text-white"
                                 >
                                   <EyeOff className="h-3 w-3" />

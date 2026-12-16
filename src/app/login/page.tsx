@@ -41,9 +41,9 @@ export default function LoginPage() {
       <Navbar />
       <main className="mx-auto flex max-w-md flex-col justify-center px-4 py-16">
         <div className="rounded-2xl border border-white/[0.08] bg-[#0D0D10] p-7">
-          <h1 className="text-xl font-bold text-white">Login to Honyme AI</h1>
+          <h1 className="text-xl font-bold text-white">Sign In to Honyme AI</h1>
           <p className="mt-1 text-xs text-zinc-400">
-            Apne saved projects aur daily exports access karein.
+            Access your saved cinema projects and exports.
           </p>
 
           {err && (
@@ -84,9 +84,9 @@ export default function LoginPage() {
           </form>
 
           <p className="mt-4 text-center text-xs text-zinc-400">
-            Account nahi hai?{" "}
+            Don&apos;t have an account?{" "}
             <Link href="/signup" className="font-semibold text-[#FF5A1F] hover:underline">
-              Sign Up
+              Create Account
             </Link>
           </p>
         </div>

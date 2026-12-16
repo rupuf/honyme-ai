@@ -44,9 +44,9 @@ export default function HistoryPage() {
       <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
         <div className="mb-6 flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-white">Saved Video Projects</h1>
+            <h1 className="text-2xl font-bold text-white">Saved Projects</h1>
             <p className="text-xs text-zinc-400">
-              Pehle banaye gaye projects dubara Studio me khol kar edit ya export karein.
+              Reopen any saved project in the Studio to edit scenes or re-export.
             </p>
           </div>
           <Link
@@ -63,18 +63,18 @@ export default function HistoryPage() {
           </div>
         ) : !user ? (
           <div className="rounded-2xl border border-white/[0.08] bg-[#0D0D10] p-10 text-center">
-            <p className="text-sm text-zinc-300">Saved projects dekhne ke liye login karein.</p>
+            <p className="text-sm text-zinc-300">Please sign in to view your saved projects.</p>
             <Link
               href="/login"
               className="mt-4 inline-block rounded-xl bg-[#FF5A1F] px-5 py-2.5 text-xs font-extrabold text-black"
             >
-              Login
+              Sign In
             </Link>
           </div>
         ) : projects.length === 0 ? (
           <div className="rounded-2xl border border-white/[0.08] bg-[#0D0D10] p-10 text-center">
             <Film className="mx-auto h-8 w-8 text-zinc-500" />
-            <p className="mt-3 text-sm text-zinc-300">Abhi tak koi project save nahi hai.</p>
+            <p className="mt-3 text-sm text-zinc-300">No saved projects yet.</p>
           </div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2">

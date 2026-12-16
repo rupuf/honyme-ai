@@ -108,7 +108,7 @@ export function computeAccessState(
     maxQuality: "720p",
     reason:
       remaining === 0
-        ? `Aaj ki ${pub.dailyFreeLimit} free videos ki limit poori ho gayi. Unlimited 1080p exports ke liye Pro (₹${pub.proPriceInr}/mo) upgrade karein.`
+        ? `Daily free export limit (${pub.dailyFreeLimit}/day) reached. Upgrade to Pro (₹${pub.proPriceInr}/mo) for unlimited 1080p exports.`
         : undefined,
   };
 }

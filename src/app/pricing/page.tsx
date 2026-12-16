@@ -21,7 +21,7 @@ export default function PricingPage() {
             Simple Creator Pricing
           </h1>
           <p className="mt-3 text-sm text-zinc-400">
-            Free me roz {publicSettings.dailyFreeLimit} videos banayein, ya Pro le kar unlimited 1080p exports unlock karein.
+            Start free with {publicSettings.dailyFreeLimit} daily renders, or upgrade to Pro for unlimited 1080p cinema exports.
           </p>
         </div>
 
@@ -40,7 +40,7 @@ export default function PricingPage() {
                 {[
                   `${publicSettings.dailyFreeLimit} Videos per day (${publicSettings.maxDurationSec}s max)`,
                   "720p HD MP4 Download",
-                  "Hinglish & देवनागरी Captions",
+                  "Hinglish & Hindi Captions",
                   "Includes subtle Honyme AI watermark",
                 ].map((f) => (
                   <li key={f} className="flex items-center gap-2">

@@ -12,6 +12,14 @@ export async function POST(req: NextRequest) {
     const name = String(body?.name || "").trim();
     const email = String(body?.email || "").trim().toLowerCase();
     const password = String(body?.password || "");
+    const agreedPrivacy = Boolean(body?.agreedPrivacy);
+
+    if (!agreedPrivacy) {
+      return NextResponse.json(
+        { error: "Please agree to the Privacy Policy to create an account." },
+        { status: 400 }
+      );
+    }
 
     if (!name || !email || password.length < 6) {
       return NextResponse.json(

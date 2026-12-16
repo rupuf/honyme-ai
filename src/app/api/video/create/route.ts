@@ -83,6 +83,17 @@ export async function POST(req: NextRequest) {
     error_message: string;
   }>(`SELECT job_id, status, scenes_json, error_message FROM honyme_jobs WHERE job_id = ?`, jobId);
 
+  if (doneJob?.status === "failed") {
+    return NextResponse.json(
+      {
+        jobId,
+        status: "failed",
+        error: doneJob.error_message || "Video generation failed.",
+      },
+      { status: 422 }
+    );
+  }
+
   return NextResponse.json({
     jobId,
     status: doneJob?.status || "ready",

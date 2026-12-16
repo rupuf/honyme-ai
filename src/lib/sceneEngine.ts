@@ -201,7 +201,7 @@ export async function splitScriptWithAI(opts: {
   const { script, template, maxDurationSec, settings } = opts;
 
   const prompt = `Split this short-form "${template}" script into 4 to 10 scenes (each 3-6 seconds, total <= ${maxDurationSec}s).
-For each scene, provide 2-3 concrete English visual stock-video search keywords (convert abstract ideas like "stress" into visual scenes like "person holding head at desk").
+For each scene, provide 2-3 short, concrete 1-2 word English stock-video search keywords (e.g. "stressed man", "laptop typing", "city night", "hot tea", "sunrise runner") that find real stock video clips accurately.
 Return ONLY valid JSON:
 {
   "scenes": [

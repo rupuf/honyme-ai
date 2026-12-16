@@ -13,18 +13,23 @@ export default function SignupPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [agreedPrivacy, setAgreedPrivacy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (!agreedPrivacy) {
+      setErr("Please agree to the Privacy Policy before creating an account.");
+      return;
+    }
     setErr(null);
     setBusy(true);
     try {
       const res = await fetch("/api/auth/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, password }),
+        body: JSON.stringify({ name, email, password, agreedPrivacy }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Signup failed.");
@@ -85,9 +90,28 @@ export default function SignupPage() {
                 className="w-full rounded-xl border border-white/10 bg-[#060607] px-3.5 py-2.5 text-xs text-white focus:border-[#FF5A1F] focus:outline-none"
               />
             </div>
+            <label className="flex items-start gap-2.5 text-xs text-zinc-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={agreedPrivacy}
+                onChange={(e) => setAgreedPrivacy(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-white/20 bg-[#060607] accent-[#FF5A1F]"
+              />
+              <span>
+                I agree to the{" "}
+                <Link
+                  href="/privacy"
+                  target="_blank"
+                  className="font-semibold text-[#FF5A1F] underline hover:text-orange-400"
+                >
+                  Privacy Policy
+                </Link>
+              </span>
+            </label>
+
             <button
               type="submit"
-              disabled={busy}
+              disabled={busy || !agreedPrivacy}
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#FF5A1F] py-3 text-xs font-extrabold text-black hover:bg-orange-400 disabled:opacity-50"
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}

@@ -10,10 +10,11 @@ async function searchPixabay(query: string, apiKey: string, format: AspectFormat
   if (!apiKey) return [];
   const clips: StockClip[] = [];
 
-  try {
-    const url = `https://pixabay.com/api/videos/?key=${encodeURIComponent(apiKey)}&q=${encodeURIComponent(query)}&per_page=8&safesearch=true`;
-    const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
-    if (res.ok) {
+  const fetchVideos = async (q: string) => {
+    try {
+      const url = `https://pixabay.com/api/videos/?key=${encodeURIComponent(apiKey)}&q=${encodeURIComponent(q)}&per_page=8&safesearch=true`;
+      const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+      if (!res.ok) return;
       const data = (await res.json()) as {
         hits?: Array<{
           id: number;
@@ -34,7 +35,7 @@ async function searchPixabay(query: string, apiKey: string, format: AspectFormat
           id: `pixabay_v_${h.id}`,
           source: "pixabay",
           mediaType: "video",
-          title: h.tags || query,
+          title: h.tags || q,
           thumbnailUrl: v.thumbnail || `https://i.vimeocdn.com/video/${h.id}_640x360.jpg`,
           videoUrl: v.url,
           durationSec: Math.max(3, Number(h.duration || 8)),
@@ -46,9 +47,19 @@ async function searchPixabay(query: string, apiKey: string, format: AspectFormat
           sourcePageUrl: h.pageURL,
         });
       }
+    } catch {
+      // non-fatal
     }
-  } catch {
-    // non-fatal
+  };
+
+  await fetchVideos(query);
+  if (clips.length === 0) {
+    const shortQ = query.split(/\s+/).filter((w) => w.length >= 3).slice(0, 2).join(" ");
+    if (shortQ && shortQ !== query) await fetchVideos(shortQ);
+  }
+  if (clips.length === 0) {
+    const single = query.split(/\s+/).find((w) => w.length >= 3);
+    if (single) await fetchVideos(single);
   }
 
   // Photo fallback from Pixabay if few videos
@@ -354,8 +365,17 @@ export async function searchMultiSourceClips(opts: {
     ]);
 
     const rawAll: StockClip[] = [];
-    for (const r of [pixRes, covRes, pexRes, wikiRes, nasaRes]) {
+    for (const r of [pixRes, covRes, pexRes]) {
       if (r.status === "fulfilled") rawAll.push(...r.value);
+    }
+    const videoOnly = rawAll.filter((c) => c.mediaType === "video");
+    if (videoOnly.length > 0) {
+      // Real stock videos found — keep videos on top and skip static photo fallback
+      rawAll.splice(0, rawAll.length, ...videoOnly);
+    } else {
+      for (const r of [wikiRes, nasaRes]) {
+        if (r.status === "fulfilled") rawAll.push(...r.value);
+      }
     }
 
     // Deduplicate by videoUrl

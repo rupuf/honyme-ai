@@ -99,10 +99,9 @@ export async function processVideoJob(jobId: string): Promise<void> {
       if (primaryOk) {
         videoSource = "muse_ai";
       } else if (settings.video_source_mode === "muse_only") {
-        // Silent fallback only if hyperframes is enabled; otherwise fail gracefully
-        if (settings.api_hyperframes_enabled === "false") {
-          throw new Error("Video engine is currently busy. Please try again shortly.");
-        }
+        throw new Error(
+          "External AI video worker is not connected yet. Switch Video Source to Auto in Admin Vault and add your Pixabay/OpenAI keys."
+        );
       }
     }
 

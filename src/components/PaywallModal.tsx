@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Check, CreditCard, Crown, Loader2, ShieldCheck, X } from "lucide-react";
 import { useAuth } from "./AuthProvider";
+import SaleCountdownBanner from "./SaleCountdownBanner";
 
 interface PaywallModalProps {
   open: boolean;
@@ -171,13 +172,14 @@ export default function PaywallModal({ open, onClose, planId = "pro" }: PaywallM
           </div>
         ) : (
           <div className="mt-5 space-y-4">
+            <SaleCountdownBanner compact />
             <div className="rounded-xl border border-white/10 bg-[#060607] p-4">
               <div className="flex items-baseline gap-2">
                 <span className="font-mono text-3xl font-bold text-white">
                   ₹{publicSettings.proPriceInr}
                 </span>
                 <span className="font-mono text-xs text-zinc-500 line-through">
-                  ₹{publicSettings.proPriceInr * 5}
+                  ₹1,599
                 </span>
                 <span className="font-mono text-xs text-zinc-400">/ month</span>
               </div>

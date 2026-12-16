@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Check, Crown } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import PaywallModal from "@/components/PaywallModal";
+import SaleCountdownBanner from "@/components/SaleCountdownBanner";
 import { useAuth } from "@/components/AuthProvider";
 
 interface PlanItem {
@@ -57,6 +58,7 @@ export default function PricingPage() {
           <p className="mt-3 text-sm text-zinc-400">
             Select a plan to unlock prompt-to-cinema video generation and HD exports.
           </p>
+          <SaleCountdownBanner />
         </div>
 
         <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -71,10 +73,15 @@ export default function PricingPage() {
                     <Crown className="h-3.5 w-3.5" />
                     {pl.name}
                   </span>
-                  <div className="mt-3 flex items-baseline gap-1.5">
+                  <div className="mt-3 flex flex-wrap items-baseline gap-2">
                     <span className="font-mono text-4xl font-bold text-white">
                       ₹{pl.price}
                     </span>
+                    {pl.price < 1599 && (
+                      <span className="font-mono text-sm text-zinc-500 line-through">
+                        ₹1,599
+                      </span>
+                    )}
                     <span className="text-xs text-zinc-400">/ month</span>
                   </div>
                   <ul className="mt-6 space-y-2.5 text-xs text-zinc-300">

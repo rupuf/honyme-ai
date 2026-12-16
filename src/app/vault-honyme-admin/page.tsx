@@ -444,6 +444,7 @@ export default function SecretHonymeAdminPage() {
                       { key: "api_pexels_enabled", label: "Pexels API" },
                       { key: "api_music_enabled", label: "Music API" },
                       { key: "api_hyperframes_enabled", label: "HyperFrames Render" },
+                      { key: "api_razorpay_enabled", label: "Razorpay Direct Pay" },
                     ] as const
                   ).map((item) => {
                     const isOn = settings[item.key] !== "false";

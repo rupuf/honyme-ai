@@ -13,6 +13,7 @@ const SETTING_KEYS: Array<keyof AdminSettings> = [
   "api_pexels_enabled",
   "api_music_enabled",
   "api_hyperframes_enabled",
+  "api_razorpay_enabled",
   "pixabay_api_key",
   "coverr_api_key",
   "pexels_api_key",
@@ -59,6 +60,7 @@ export async function getAllSettings(): Promise<AdminSettings> {
     api_pexels_enabled: map.api_pexels_enabled === "false" ? "false" : "true",
     api_music_enabled: map.api_music_enabled === "false" ? "false" : "true",
     api_hyperframes_enabled: map.api_hyperframes_enabled === "false" ? "false" : "true",
+    api_razorpay_enabled: map.api_razorpay_enabled === "false" ? "false" : "true",
     pixabay_api_key: map.pixabay_api_key || "",
     coverr_api_key: map.coverr_api_key || "",
     pexels_api_key: map.pexels_api_key || "",
@@ -99,6 +101,7 @@ export async function getPublicSettings(): Promise<PublicSettings> {
     razorpayConfigured: Boolean(
       s.razorpay_key_id.trim().startsWith("rzp_") && s.razorpay_key_secret.trim()
     ),
+    razorpayEnabled: s.api_razorpay_enabled !== "false",
     razorpayMode: s.razorpay_mode,
     supportEmail: s.support_email,
     supportPhone: s.support_phone,

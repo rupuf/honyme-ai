@@ -98,6 +98,7 @@ export interface AdminSettings {
   api_pexels_enabled: string;
   api_music_enabled: string;
   api_hyperframes_enabled: string;
+  api_razorpay_enabled: string;
   pixabay_api_key: string;
   coverr_api_key: string;
   pexels_api_key: string;
@@ -126,6 +127,7 @@ export interface PublicSettings {
   coverrConfigured: boolean;
   aiConfigured: boolean;
   razorpayConfigured: boolean;
+  razorpayEnabled: boolean;
   razorpayMode: "test" | "live";
   supportEmail: string;
   supportPhone: string;

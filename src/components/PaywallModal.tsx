@@ -280,41 +280,43 @@ export default function PaywallModal({ open, onClose, planId = "pro" }: PaywallM
           <div className="mt-4 space-y-4">
             <SaleCountdownBanner compact />
 
-            {/* Payment Method Switch */}
-            <div className="grid grid-cols-2 gap-2 rounded-xl border border-white/10 bg-[#060607] p-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setPayMethod("qr");
-                  setError(null);
-                }}
-                className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
-                  payMethod === "qr"
-                    ? "bg-[#FF5A1F] text-black"
-                    : "text-zinc-400 hover:text-white"
-                }`}
-              >
-                <QrCode className="h-3.5 w-3.5" />
-                <span>QR / UPI Pay</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setPayMethod("razorpay");
-                  setError(null);
-                }}
-                className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
-                  payMethod === "razorpay"
-                    ? "bg-[#FF5A1F] text-black"
-                    : "text-zinc-400 hover:text-white"
-                }`}
-              >
-                <CreditCard className="h-3.5 w-3.5" />
-                <span>Card / Razorpay</span>
-              </button>
-            </div>
+            {/* Payment Method Switch (only show Card/Razorpay if enabled in Admin) */}
+            {publicSettings.razorpayEnabled && (
+              <div className="grid grid-cols-2 gap-2 rounded-xl border border-white/10 bg-[#060607] p-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPayMethod("qr");
+                    setError(null);
+                  }}
+                  className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
+                    payMethod === "qr"
+                      ? "bg-[#FF5A1F] text-black"
+                      : "text-zinc-400 hover:text-white"
+                  }`}
+                >
+                  <QrCode className="h-3.5 w-3.5" />
+                  <span>QR / UPI Pay</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPayMethod("razorpay");
+                    setError(null);
+                  }}
+                  className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
+                    payMethod === "razorpay"
+                      ? "bg-[#FF5A1F] text-black"
+                      : "text-zinc-400 hover:text-white"
+                  }`}
+                >
+                  <CreditCard className="h-3.5 w-3.5" />
+                  <span>Card / Razorpay</span>
+                </button>
+              </div>
+            )}
 
-            {payMethod === "qr" ? (
+            {payMethod === "qr" || !publicSettings.razorpayEnabled ? (
               <div className="space-y-3 rounded-xl border border-white/10 bg-[#060607] p-4">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-zinc-300">

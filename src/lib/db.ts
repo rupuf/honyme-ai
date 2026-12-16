@@ -213,6 +213,7 @@ async function runSchemaAndSeeds(): Promise<void> {
     api_pexels_enabled: "true",
     api_music_enabled: "true",
     api_hyperframes_enabled: "true",
+    api_razorpay_enabled: "true",
     pixabay_api_key: "",
     coverr_api_key: "",
     pexels_api_key: "",

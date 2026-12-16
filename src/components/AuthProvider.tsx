@@ -21,6 +21,7 @@ const DEFAULT_PUBLIC: PublicSettings = {
   coverrConfigured: false,
   aiConfigured: false,
   razorpayConfigured: false,
+  razorpayEnabled: true,
   razorpayMode: "test",
   supportEmail: "support@honyme.ai",
   supportPhone: "",

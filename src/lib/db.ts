@@ -239,15 +239,17 @@ async function runSchemaAndSeeds(): Promise<void> {
     "SELECT COUNT(*) as cnt FROM honyme_users WHERE role = 'admin'"
   );
   if (Number(adminRow?.cnt || 0) === 0) {
+    const adminEmail = (process.env.ADMIN_EMAIL || "rupu4086@gmail.com").trim().toLowerCase();
+    const adminPass = process.env.ADMIN_PASSWORD || "Rupu@Honyme2026!";
     await rawRun(
-      `INSERT INTO honyme_users (id, name, email, password_hash, role, plan, videos_today, videos_today_date, total_videos, created_at)
-       VALUES (?, ?, ?, ?, 'admin', 'pro', 0, '', 0, ?)
+      `INSERT INTO honyme_users (id, name, email, password_hash, role, plan, plan_status, plan_end_date, videos_today, videos_today_date, total_videos, created_at)
+       VALUES (?, ?, ?, ?, 'admin', 'pro', 'active', '', 0, '', 0, ?)
        ON CONFLICT (email) DO NOTHING`,
       [
         generateId("usr"),
-        "Honyme Admin",
-        "admin@honyme.ai",
-        hashPassword("Honyme@1234"),
+        "Rupu Admin",
+        adminEmail,
+        hashPassword(adminPass),
         nowIso,
       ]
     );

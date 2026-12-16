@@ -124,6 +124,20 @@ async function runSchemaAndSeeds(): Promise<void> {
       PRIMARY KEY (job_id, chunk_index)
     );
 
+    CREATE TABLE IF NOT EXISTS honyme_qr_payments (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      user_email TEXT NOT NULL,
+      plan_id TEXT NOT NULL,
+      plan_name TEXT NOT NULL,
+      amount_inr INTEGER NOT NULL,
+      utr_note TEXT NOT NULL DEFAULT '',
+      screenshot_data TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending',
+      created_at TEXT NOT NULL,
+      reviewed_at TEXT NOT NULL DEFAULT ''
+    );
+
     CREATE TABLE IF NOT EXISTS honyme_settings (
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL,
@@ -214,6 +228,8 @@ async function runSchemaAndSeeds(): Promise<void> {
     support_email: "support@honyme.ai",
     support_phone: "",
     instagram_url: "https://www.instagram.com/honyme.online?evlk=MW1oNnR0Mm00MXpzZA%3D%3D&utm_source=qr",
+    upi_id: "",
+    qr_image_data: "",
   };
 
   for (const [k, v] of Object.entries(defaults)) {

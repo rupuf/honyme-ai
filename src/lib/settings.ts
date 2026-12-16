@@ -28,6 +28,8 @@ const SETTING_KEYS: Array<keyof AdminSettings> = [
   "support_email",
   "support_phone",
   "instagram_url",
+  "upi_id",
+  "qr_image_data",
 ];
 
 export async function getAllSettings(): Promise<AdminSettings> {
@@ -74,6 +76,8 @@ export async function getAllSettings(): Promise<AdminSettings> {
     instagram_url:
       map.instagram_url ||
       "https://www.instagram.com/honyme.online?evlk=MW1oNnR0Mm00MXpzZA%3D%3D&utm_source=qr",
+    upi_id: map.upi_id || "",
+    qr_image_data: map.qr_image_data || "",
   };
 }
 
@@ -99,6 +103,8 @@ export async function getPublicSettings(): Promise<PublicSettings> {
     supportEmail: s.support_email,
     supportPhone: s.support_phone,
     instagramUrl: s.instagram_url,
+    upiId: s.upi_id,
+    qrImageData: s.qr_image_data,
   };
 }
 

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
+  Check,
   Cpu,
   Database,
   Download,
@@ -12,6 +13,7 @@ import {
   Layers,
   Loader2,
   Plus,
+  QrCode,
   Save,
   ShieldCheck,
   Trash2,
@@ -61,6 +63,19 @@ interface PlanRow {
   max_seconds: number;
 }
 
+interface QrPaymentRow {
+  id: string;
+  user_id: string;
+  user_email: string;
+  plan_id: string;
+  plan_name: string;
+  amount_inr: number;
+  utr_note: string;
+  screenshot_data: string;
+  status: string;
+  created_at: string;
+}
+
 interface OverviewData {
   kpis: {
     totalUsers: number;
@@ -76,6 +91,7 @@ interface OverviewData {
   workerSessions: WorkerSessionRow[];
   jobs: JobRow[];
   plans: PlanRow[];
+  qrPayments: QrPaymentRow[];
   settings: AdminSettings;
 }
 
@@ -99,6 +115,7 @@ export default function SecretHonymeAdminPage() {
   const [uploadingJobId, setUploadingJobId] = useState<string | null>(null);
   const [uploadPct, setUploadPct] = useState(0);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [previewScreenshot, setPreviewScreenshot] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -242,6 +259,27 @@ export default function SecretHonymeAdminPage() {
       method: "DELETE",
     });
     await loadOverview();
+  };
+
+  const reviewQrPayment = async (id: string, action: "approve" | "reject") => {
+    await fetch("/api/admin/qr-payments", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, action }),
+    });
+    setMsg(action === "approve" ? "QR Payment approved & Pro activated!" : "QR Payment rejected.");
+    await loadOverview();
+  };
+
+  const handleAdminQrUpload = (file?: File | null) => {
+    if (!file || !settings) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setSettings({ ...settings, qr_image_data: reader.result });
+      }
+    };
+    reader.readAsDataURL(file);
   };
 
   if (loading) {
@@ -629,6 +667,38 @@ export default function SecretHonymeAdminPage() {
                 />
               </div>
 
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1 block text-[11px] text-zinc-400">
+                    Manual UPI ID (For QR Pay)
+                  </label>
+                  <input
+                    type="text"
+                    value={settings.upi_id}
+                    onChange={(e) =>
+                      setSettings({ ...settings, upi_id: e.target.value })
+                    }
+                    placeholder="yourname@okaxis"
+                    className="w-full rounded-xl border border-white/10 bg-[#050506] px-3 py-2 font-mono text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] text-zinc-400">
+                    Upload Payment QR Image
+                  </label>
+                  <label className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.05] px-3 py-2 text-xs font-bold text-white hover:bg-white/[0.1]">
+                    <QrCode className="h-3.5 w-3.5 text-[#FF5A1F]" />
+                    <span>{settings.qr_image_data ? "QR Uploaded ✓" : "Upload QR"}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => handleAdminQrUpload(e.target.files?.[0])}
+                    />
+                  </label>
+                </div>
+              </div>
+
               <button
                 type="button"
                 onClick={saveSettings}
@@ -638,6 +708,84 @@ export default function SecretHonymeAdminPage() {
                 {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                 <span>Save All Settings</span>
               </button>
+            </div>
+          </div>
+        )}
+
+        {/* Manual QR Payments (Verify & Activate) */}
+        {data && (data.qrPayments?.length || 0) > 0 && (
+          <div className="rounded-2xl border border-white/[0.08] bg-[#0A0A0D] p-5">
+            <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-white">
+              <QrCode className="h-4 w-4 text-[#FF5A1F]" />
+              <span>Manual QR Payments ({data.qrPayments.length})</span>
+            </h2>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-white/10 text-zinc-400">
+                    <th className="py-2 pr-3">User Email</th>
+                    <th className="py-2 pr-3">Plan / Amount</th>
+                    <th className="py-2 pr-3">UTR Note</th>
+                    <th className="py-2 pr-3">Screenshot</th>
+                    <th className="py-2 pr-3">Status</th>
+                    <th className="py-2">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/[0.06]">
+                  {data.qrPayments.map((qp) => (
+                    <tr key={qp.id}>
+                      <td className="py-2 pr-3 font-semibold text-white">{qp.user_email}</td>
+                      <td className="py-2 pr-3 font-mono">
+                        {qp.plan_name} (₹{qp.amount_inr})
+                      </td>
+                      <td className="py-2 pr-3 text-zinc-400">{qp.utr_note || "—"}</td>
+                      <td className="py-2 pr-3">
+                        <button
+                          type="button"
+                          onClick={() => setPreviewScreenshot(qp.screenshot_data)}
+                          className="rounded-lg border border-white/15 bg-white/[0.05] px-2.5 py-1 text-[11px] font-bold text-[#FF5A1F] hover:bg-white/[0.1]"
+                        >
+                          View Screenshot
+                        </button>
+                      </td>
+                      <td className="py-2 pr-3 font-mono text-[11px] uppercase">
+                        <span
+                          className={
+                            qp.status === "approved"
+                              ? "text-emerald-300"
+                              : qp.status === "rejected"
+                                ? "text-rose-400"
+                                : "text-amber-300"
+                          }
+                        >
+                          {qp.status}
+                        </span>
+                      </td>
+                      <td className="py-2">
+                        {qp.status === "pending" && (
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => reviewQrPayment(qp.id, "approve")}
+                              className="inline-flex items-center gap-1 rounded-lg bg-emerald-500 px-2.5 py-1 text-[11px] font-bold text-black hover:bg-emerald-400"
+                            >
+                              <Check className="h-3 w-3" />
+                              <span>Approve &amp; Activate</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => reviewQrPayment(qp.id, "reject")}
+                              className="rounded-lg border border-rose-500/40 px-2 py-1 text-[11px] font-bold text-rose-300 hover:bg-rose-500/15"
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </div>
         )}
@@ -1030,6 +1178,26 @@ export default function SecretHonymeAdminPage() {
                 }}
               />
             </label>
+          </div>
+        </div>
+      )}
+
+      {/* Screenshot Preview Modal */}
+      {previewScreenshot && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm">
+          <div className="relative max-w-md rounded-2xl border border-white/15 bg-[#0D0D10] p-4">
+            <button
+              type="button"
+              onClick={() => setPreviewScreenshot(null)}
+              className="absolute right-3 top-3 rounded-lg bg-black/70 p-1 text-zinc-300 hover:text-white"
+            >
+              <X className="h-5 w-5" />
+            </button>
+            <img
+              src={previewScreenshot}
+              alt="Payment Screenshot"
+              className="max-h-[75vh] w-full rounded-xl object-contain"
+            />
           </div>
         </div>
       )}

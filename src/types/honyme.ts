@@ -113,6 +113,8 @@ export interface AdminSettings {
   support_email: string;
   support_phone: string;
   instagram_url: string;
+  upi_id: string;
+  qr_image_data: string;
 }
 
 export interface PublicSettings {
@@ -128,4 +130,6 @@ export interface PublicSettings {
   supportEmail: string;
   supportPhone: string;
   instagramUrl: string;
+  upiId: string;
+  qrImageData: string;
 }

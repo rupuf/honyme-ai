@@ -25,6 +25,8 @@ const DEFAULT_PUBLIC: PublicSettings = {
   supportEmail: "support@honyme.ai",
   supportPhone: "",
   instagramUrl: "https://www.instagram.com/honyme.online?evlk=MW1oNnR0Mm00MXpzZA%3D%3D&utm_source=qr",
+  upiId: "",
+  qrImageData: "",
 };
 
 const AuthContext = createContext<AuthContextValue>({

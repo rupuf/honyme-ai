@@ -99,9 +99,13 @@ export async function processVideoJob(jobId: string): Promise<void> {
       if (primaryOk) {
         videoSource = "muse_ai";
       } else if (settings.video_source_mode === "muse_only") {
-        throw new Error(
-          "External AI video worker is not connected yet. Switch Video Source to Auto in Admin Vault and add your Pixabay/OpenAI keys."
+        // Leave job queued for the external admin/worker to pick up via /api/worker/jobs
+        await dbRun(
+          `UPDATE honyme_jobs SET status = 'queued', video_source = 'muse_ai', updated_at = ? WHERE job_id = ?`,
+          nowIso(),
+          jobId
         );
+        return;
       }
     }
 

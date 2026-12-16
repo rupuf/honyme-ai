@@ -117,6 +117,13 @@ async function runSchemaAndSeeds(): Promise<void> {
       created_at TEXT NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS honyme_render_chunks (
+      job_id TEXT NOT NULL,
+      chunk_index INTEGER NOT NULL,
+      data BYTEA NOT NULL,
+      PRIMARY KEY (job_id, chunk_index)
+    );
+
     CREATE TABLE IF NOT EXISTS honyme_settings (
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL,

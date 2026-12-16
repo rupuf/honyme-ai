@@ -90,6 +90,76 @@ function StudioInner() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [payOpen, setPayOpen] = useState(false);
 
+  // Live Job Queue & My Generated Videos (auto-polling without refresh)
+  const [activeJobId, setActiveJobId] = useState<string | null>(null);
+  const [activeJobStatus, setActiveJobStatus] = useState<string | null>(null);
+  const [attachedVideoName, setAttachedVideoName] = useState<string | null>(null);
+  const [myJobs, setMyJobs] = useState<
+    Array<{
+      jobId: string;
+      prompt: string;
+      format: string;
+      status: string;
+      videoUrl: string | null;
+      sizeMb: number;
+      createdAt: string;
+    }>
+  >([]);
+
+  const fetchMyJobs = async () => {
+    try {
+      const res = await fetch("/api/video/my-jobs", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        setMyJobs(data.jobs || []);
+      }
+    } catch {
+      // non-fatal
+    }
+  };
+
+  useEffect(() => {
+    if (user && access?.isPro) {
+      fetchMyJobs();
+    }
+  }, [user, access?.isPro]);
+
+  // Auto-poll every 3s when a job is queued/rendering OR when user has any pending job
+  useEffect(() => {
+    const hasPending =
+      (activeJobId && activeJobStatus && activeJobStatus !== "ready" && activeJobStatus !== "failed") ||
+      myJobs.some((j) => j.status === "queued" || j.status === "writing_html" || j.status === "rendering");
+
+    if (!user || !access?.isPro || !hasPending) return;
+
+    const timer = window.setInterval(async () => {
+      await fetchMyJobs();
+      if (activeJobId) {
+        try {
+          const r = await fetch(`/api/video/${encodeURIComponent(activeJobId)}`, {
+            cache: "no-store",
+          });
+          if (r.ok) {
+            const d = await r.json();
+            setActiveJobStatus(d.status);
+            if (Array.isArray(d.scenes) && d.scenes.length > 0 && scenes.length === 0) {
+              setScenes(d.scenes);
+            }
+            if (d.status === "ready" && d.render?.videoUrl) {
+              setRenderedUrl(d.render.videoUrl);
+            } else if (d.status === "failed" && d.error) {
+              setErrorMsg(d.error);
+            }
+          }
+        } catch {
+          // ignore transient poll error
+        }
+      }
+    }, 3000);
+
+    return () => window.clearInterval(timer);
+  }, [user, access?.isPro, activeJobId, activeJobStatus, myJobs, scenes.length]);
+
   const totalDuration = useMemo(
     () => Number(scenes.reduce((acc, s) => acc + Number(s.durationSec || 4), 0).toFixed(1)),
     [scenes]
@@ -142,14 +212,74 @@ function StudioInner() {
         throw new Error(data.error || "Active Pro plan required.");
       }
       if (!res.ok) throw new Error(data.error || "Failed to generate video scenes.");
-      setScenes(data.scenes || []);
-      setActiveSceneIdx(0);
+      setActiveJobId(data.jobId || null);
+      setActiveJobStatus(data.status || "ready");
+      if (Array.isArray(data.scenes) && data.scenes.length > 0) {
+        setScenes(data.scenes);
+        setActiveSceneIdx(0);
+      }
+      await fetchMyJobs();
       await refreshAuth();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Scene generation failed.");
     } finally {
       setIsSplitting(false);
     }
+  };
+
+  const handleStudioVideoUpload = (file?: File | null) => {
+    if (!file) return;
+    setErrorMsg(null);
+    if (!file.name.toLowerCase().endsWith(".mp4") && file.type !== "video/mp4") {
+      setErrorMsg("Only MP4 video files (.mp4) up to 500MB are allowed.");
+      return;
+    }
+    if (file.size > 500 * 1024 * 1024) {
+      setErrorMsg("Video exceeds maximum allowed size of 500MB.");
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    const clip: StockClip = {
+      id: `upload_${Date.now()}`,
+      source: "upload",
+      mediaType: "video",
+      title: file.name,
+      thumbnailUrl: "",
+      videoUrl: url,
+      durationSec: 6,
+      width: 1080,
+      height: 1920,
+      license: "User Uploaded Media",
+      credit: `Uploaded (${file.name})`,
+    };
+    setAttachedVideoName(file.name);
+    setRenderedUrl(url);
+    if (scenes.length === 0) {
+      setScenes([
+        {
+          id: `scn_${Date.now()}`,
+          index: 0,
+          text: script.slice(0, 120) || file.name,
+          durationSec: 6,
+          keywords: ["uploaded video"],
+          isHook: true,
+          transition: "cut",
+          selectedClip: clip,
+          options: [clip],
+        },
+      ]);
+      setActiveSceneIdx(0);
+    } else {
+      setScenes((prev) =>
+        prev.map((s, idx) =>
+          idx === activeSceneIdx
+            ? { ...s, options: [clip, ...s.options], selectedClip: clip }
+            : s
+        )
+      );
+    }
+    setSaveMsg(`Attached ${file.name} to current project.`);
+    setTimeout(() => setSaveMsg(null), 3000);
   };
 
   const toggleVoiceRecord = async () => {
@@ -594,6 +724,28 @@ function StudioInner() {
                 </p>
               )}
 
+              {/* Upload Video (MP4 only, max 500MB) */}
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#060607] px-3 py-2">
+                <span className="text-[11px] text-zinc-400">
+                  {attachedVideoName
+                    ? `Attached: ${attachedVideoName}`
+                    : "Upload Video (MP4 only, max 500MB)"}
+                </span>
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#FF5A1F]/40 bg-[#FF5A1F]/15 px-3 py-1 text-[11px] font-bold text-[#FF5A1F] hover:bg-[#FF5A1F]/25">
+                  <Upload className="h-3 w-3" />
+                  <span>Upload Video</span>
+                  <input
+                    type="file"
+                    accept=".mp4,video/mp4"
+                    className="hidden"
+                    onChange={(e) => {
+                      handleStudioVideoUpload(e.target.files?.[0]);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+              </div>
+
               <div className="mt-4">
                 <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
                   2. Video Format
@@ -741,6 +893,78 @@ function StudioInner() {
 
           {/* RIGHT: Scene Timeline + Multi-Source Clip Switcher */}
           <div className="space-y-5 lg:col-span-7">
+            {(isSplitting ||
+              (activeJobId &&
+                activeJobStatus &&
+                activeJobStatus !== "ready" &&
+                activeJobStatus !== "failed")) && (
+              <div className="rounded-2xl border border-[#FF5A1F]/40 bg-[#FF5A1F]/10 p-5">
+                <div className="flex items-center gap-3">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#FF5A1F]" />
+                  <div>
+                    <h3 className="text-sm font-bold text-white">
+                      Generating your video — please wait 30–50 seconds
+                    </h3>
+                    <p className="text-xs text-zinc-300">
+                      Status: <span className="font-mono uppercase">{activeJobStatus || "processing"}</span> — your video will appear here automatically without refreshing.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {myJobs.length > 0 && (
+              <div className="rounded-2xl border border-white/[0.08] bg-[#0D0D10] p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-400">
+                    Your Generated Videos ({myJobs.length})
+                  </h3>
+                  <span className="font-mono text-[10px] text-zinc-500">Auto-updating</span>
+                </div>
+                <div className="space-y-3">
+                  {myJobs.slice(0, 4).map((job) => (
+                    <div
+                      key={job.jobId}
+                      className="rounded-xl border border-white/[0.08] bg-[#060607] p-3"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="truncate text-xs font-semibold text-white max-w-sm">
+                          {job.prompt}
+                        </span>
+                        <span
+                          className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
+                            job.status === "ready"
+                              ? "bg-emerald-500/20 text-emerald-300"
+                              : job.status === "failed"
+                                ? "bg-rose-500/20 text-rose-300"
+                                : "bg-amber-500/20 text-amber-300"
+                          }`}
+                        >
+                          {job.status === "ready" ? "READY" : "PLEASE WAIT 30-50s"}
+                        </span>
+                      </div>
+                      {job.status === "ready" && job.videoUrl && job.videoUrl.includes("/file") && (
+                        <div className="mt-3 space-y-2">
+                          <video
+                            src={job.videoUrl}
+                            controls
+                            className="max-h-60 w-full rounded-lg bg-black"
+                          />
+                          <a
+                            href={`${job.videoUrl}?download=1`}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3.5 py-2 text-xs font-bold text-black hover:bg-emerald-400"
+                          >
+                            <Download className="h-3.5 w-3.5" />
+                            <span>Download MP4</span>
+                          </a>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {scenes.length === 0 ? (
               <div className="flex min-h-[420px] flex-col items-center justify-center rounded-2xl border border-dashed border-white/15 bg-[#0D0D10] p-8 text-center">
                 <Film className="h-10 w-10 text-[#FF5A1F]" />

@@ -73,7 +73,6 @@ export async function POST(req: NextRequest) {
     nowIso
   );
 
-  await incrementUserVideoCount(user.id);
   await processVideoJob(jobId);
 
   const doneJob = await dbGet<{
@@ -82,6 +81,8 @@ export async function POST(req: NextRequest) {
     scenes_json: string;
     error_message: string;
   }>(`SELECT job_id, status, scenes_json, error_message FROM honyme_jobs WHERE job_id = ?`, jobId);
+
+  await incrementUserVideoCount(user.id, doneJob?.status === "ready");
 
   if (doneJob?.status === "failed") {
     return NextResponse.json(

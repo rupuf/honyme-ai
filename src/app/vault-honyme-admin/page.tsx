@@ -6,6 +6,7 @@ import {
   Activity,
   Cpu,
   Database,
+  Download,
   Flag,
   KeyRound,
   Layers,
@@ -14,7 +15,9 @@ import {
   Save,
   ShieldCheck,
   Trash2,
+  Upload,
   Users,
+  X,
 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import { useAuth } from "@/components/AuthProvider";
@@ -40,11 +43,13 @@ interface WorkerSessionRow {
 interface JobRow {
   job_id: string;
   user_id: string;
+  user_email: string | null;
   session_id: string;
   prompt: string;
   format: string;
   status: string;
   video_source: string;
+  video_url: string | null;
   created_at: string;
 }
 
@@ -90,6 +95,10 @@ export default function SecretHonymeAdminPage() {
   const [newPlanPrice, setNewPlanPrice] = useState("499");
   const [newPlanDaily, setNewPlanDaily] = useState("50");
   const [newPlanSec, setNewPlanSec] = useState("50");
+  const [selectedJob, setSelectedJob] = useState<JobRow | null>(null);
+  const [uploadingJobId, setUploadingJobId] = useState<string | null>(null);
+  const [uploadPct, setUploadPct] = useState(0);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -99,6 +108,58 @@ export default function SecretHonymeAdminPage() {
       const json = (await res.json()) as OverviewData;
       setData(json);
       setSettings(json.settings);
+      setSelectedJob((prev) =>
+        prev ? json.jobs.find((j) => j.job_id === prev.job_id) || prev : null
+      );
+    }
+  };
+
+  const uploadJobMp4 = async (jobId: string, file?: File | null) => {
+    if (!file) return;
+    setUploadError(null);
+    if (!file.name.toLowerCase().endsWith(".mp4") && file.type !== "video/mp4") {
+      setUploadError("Only MP4 video files (.mp4) are allowed.");
+      return;
+    }
+    if (file.size > 500 * 1024 * 1024) {
+      setUploadError("File exceeds maximum allowed size of 500MB.");
+      return;
+    }
+
+    setUploadingJobId(jobId);
+    setUploadPct(0);
+    const CHUNK_SIZE = 2 * 1024 * 1024;
+    const totalChunks = Math.max(1, Math.ceil(file.size / CHUNK_SIZE));
+
+    try {
+      for (let i = 0; i < totalChunks; i++) {
+        const start = i * CHUNK_SIZE;
+        const end = Math.min(file.size, start + CHUNK_SIZE);
+        const blob = file.slice(start, end);
+        const fd = new FormData();
+        fd.append("file", blob, file.name);
+        fd.append("fileName", file.name);
+        fd.append("mimeType", file.type || "video/mp4");
+        fd.append("totalSize", String(file.size));
+        fd.append("chunkIndex", String(i));
+        fd.append("totalChunks", String(totalChunks));
+
+        const res = await fetch(`/api/admin/jobs/${encodeURIComponent(jobId)}/upload`, {
+          method: "POST",
+          body: fd,
+        });
+        const json = await res.json();
+        if (!res.ok) {
+          throw new Error(json.error || "Upload failed.");
+        }
+        setUploadPct(Math.round(((i + 1) / totalChunks) * 100));
+      }
+      setMsg(`Video uploaded to ${jobId} (READY)`);
+      await loadOverview();
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : "Upload failed.");
+    } finally {
+      setUploadingJobId(null);
     }
   };
 
@@ -716,16 +777,24 @@ export default function SecretHonymeAdminPage() {
         {/* Recent Video Jobs */}
         {data && (
           <div className="rounded-2xl border border-white/[0.08] bg-[#0A0A0D] p-5">
-            <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-white">
-              <Activity className="h-4 w-4 text-[#FF5A1F]" />
-              <span>Video Generation Jobs ({data.jobs.length})</span>
-            </h2>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-sm font-bold text-white">
+                <Activity className="h-4 w-4 text-[#FF5A1F]" />
+                <span>Video Generation Jobs ({data.jobs.length})</span>
+              </h2>
+              {uploadError && (
+                <span className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-1 text-xs font-semibold text-rose-300">
+                  {uploadError}
+                </span>
+              )}
+            </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-white/10 text-zinc-400">
                     <th className="py-2 pr-3">Job ID</th>
                     <th className="py-2 pr-3">Status</th>
+                    <th className="py-2 pr-3">Upload Video</th>
                     <th className="py-2 pr-3">Video Source</th>
                     <th className="py-2 pr-3">Worker</th>
                     <th className="py-2">Prompt</th>
@@ -734,9 +803,51 @@ export default function SecretHonymeAdminPage() {
                 <tbody className="divide-y divide-white/[0.06]">
                   {data.jobs.map((j) => (
                     <tr key={j.job_id}>
-                      <td className="py-2 pr-3 font-mono text-[11px] text-zinc-300">{j.job_id}</td>
-                      <td className="py-2 pr-3 font-mono text-[11px] uppercase text-emerald-300">
-                        {j.status}
+                      <td className="py-2 pr-3 font-mono text-[11px]">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedJob(j)}
+                          className="text-[#FF5A1F] underline hover:text-orange-400"
+                        >
+                          {j.job_id}
+                        </button>
+                      </td>
+                      <td className="py-2 pr-3 font-mono text-[11px] uppercase">
+                        <span
+                          className={
+                            j.status === "ready"
+                              ? "text-emerald-300"
+                              : j.status === "failed"
+                                ? "text-rose-400"
+                                : "text-amber-300"
+                          }
+                        >
+                          {j.status}
+                        </span>
+                      </td>
+                      <td className="py-2 pr-3">
+                        <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-white/15 bg-white/[0.05] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-white/[0.12]">
+                          {uploadingJobId === j.job_id ? (
+                            <>
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                              <span>{uploadPct}%</span>
+                            </>
+                          ) : (
+                            <>
+                              <Upload className="h-3 w-3 text-[#FF5A1F]" />
+                              <span>Upload Video</span>
+                            </>
+                          )}
+                          <input
+                            type="file"
+                            accept=".mp4,video/mp4"
+                            className="hidden"
+                            onChange={(e) => {
+                              uploadJobMp4(j.job_id, e.target.files?.[0]);
+                              e.target.value = "";
+                            }}
+                          />
+                        </label>
                       </td>
                       <td className="py-2 pr-3 font-mono text-[11px] text-amber-300">
                         {j.video_source}
@@ -829,6 +940,99 @@ export default function SecretHonymeAdminPage() {
           </div>
         )}
       </main>
+
+      {/* Job Detail Modal */}
+      {selectedJob && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-lg rounded-2xl border border-white/15 bg-[#0D0D10] p-6 shadow-2xl space-y-4">
+            <div className="flex items-start justify-between">
+              <div>
+                <div className="font-mono text-xs font-bold text-[#FF5A1F]">
+                  {selectedJob.job_id}
+                </div>
+                <div className="text-xs text-zinc-400">
+                  User: {selectedJob.user_email || selectedJob.user_id}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedJob(null)}
+                className="rounded-lg p-1 text-zinc-400 hover:bg-white/10 hover:text-white"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 rounded-xl border border-white/10 bg-[#050506] p-3 text-xs">
+              <div>
+                <div className="text-[10px] text-zinc-500">Status</div>
+                <div className="font-mono font-bold uppercase text-emerald-300">
+                  {selectedJob.status}
+                </div>
+              </div>
+              <div>
+                <div className="text-[10px] text-zinc-500">Video Source</div>
+                <div className="font-mono font-bold text-amber-300">
+                  {selectedJob.video_source}
+                </div>
+              </div>
+              <div>
+                <div className="text-[10px] text-zinc-500">Worker</div>
+                <div className="font-mono font-bold text-zinc-200">
+                  {selectedJob.session_id}
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div className="mb-1 text-[11px] font-semibold text-zinc-400">Prompt</div>
+              <div className="max-h-28 overflow-y-auto rounded-xl border border-white/10 bg-[#050506] p-3 text-xs text-zinc-200">
+                {selectedJob.prompt}
+              </div>
+            </div>
+
+            {selectedJob.video_url && selectedJob.video_url.includes("/file") && (
+              <div className="space-y-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3">
+                <video
+                  src={selectedJob.video_url}
+                  controls
+                  className="max-h-56 w-full rounded-lg bg-black"
+                />
+                <a
+                  href={`${selectedJob.video_url}?download=1`}
+                  className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-500 py-2 text-xs font-bold text-black hover:bg-emerald-400"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>Download Final Video</span>
+                </a>
+              </div>
+            )}
+
+            <label className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#FF5A1F] py-2.5 text-xs font-extrabold text-black hover:bg-orange-400">
+              {uploadingJobId === selectedJob.job_id ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Uploading MP4 ({uploadPct}%)...</span>
+                </>
+              ) : (
+                <>
+                  <Upload className="h-4 w-4" />
+                  <span>Upload MP4 Video (Max 500MB)</span>
+                </>
+              )}
+              <input
+                type="file"
+                accept=".mp4,video/mp4"
+                className="hidden"
+                onChange={(e) => {
+                  uploadJobMp4(selectedJob.job_id, e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

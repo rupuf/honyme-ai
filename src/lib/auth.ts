@@ -109,15 +109,19 @@ export function computeAccessState(
   };
 }
 
-export async function incrementUserVideoCount(userId: string): Promise<void> {
+export async function incrementUserVideoCount(
+  userId: string,
+  countAsExport = true
+): Promise<void> {
   const today = todayDateStr();
   const row = await dbGet<DbUserRow>("SELECT * FROM honyme_users WHERE id = ?", userId);
   if (!row) return;
   const nextToday = row.videos_today_date === today ? Number(row.videos_today || 0) + 1 : 1;
   await dbRun(
-    `UPDATE honyme_users SET videos_today = ?, videos_today_date = ?, total_videos = total_videos + 1 WHERE id = ?`,
+    `UPDATE honyme_users SET videos_today = ?, videos_today_date = ?, total_videos = total_videos + ? WHERE id = ?`,
     nextToday,
     today,
+    countAsExport ? 1 : 0,
     userId
   );
 }

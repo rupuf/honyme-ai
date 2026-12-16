@@ -42,13 +42,22 @@ export async function GET() {
       dbAll<{
         job_id: string;
         user_id: string;
+        user_email: string | null;
         session_id: string;
         prompt: string;
         format: string;
         status: string;
         video_source: string;
+        video_url: string | null;
         created_at: string;
-      }>("SELECT job_id, user_id, session_id, prompt, format, status, video_source, created_at FROM honyme_jobs ORDER BY created_at DESC LIMIT 50"),
+      }>(
+        `SELECT j.job_id, j.user_id, u.email AS user_email, j.session_id, j.prompt, j.format, j.status, j.video_source, r.video_url, j.created_at
+         FROM honyme_jobs j
+         LEFT JOIN honyme_users u ON u.id = j.user_id
+         LEFT JOIN honyme_renders r ON r.job_id = j.job_id
+         ORDER BY j.created_at DESC
+         LIMIT 50`
+      ),
       dbAll<{
         plan_id: string;
         name: string;

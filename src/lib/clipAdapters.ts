@@ -335,9 +335,15 @@ export async function searchMultiSourceClips(opts: {
   }
 
   if (pooled.length === 0) {
-    const pixKey = (settings.pixabay_api_key || process.env.PIXABAY_API_KEY || "").trim();
+    const pixEnabled = settings.api_pixabay_enabled !== "false";
+    const pexEnabled = settings.api_pexels_enabled !== "false";
+    const pixKey = pixEnabled
+      ? (settings.pixabay_api_key || process.env.PIXABAY_API_KEY || "").trim()
+      : "";
     const covKey = (settings.coverr_api_key || process.env.COVERR_API_KEY || "").trim();
-    const pexKey = (settings.pexels_api_key || process.env.PEXELS_API_KEY || "").trim();
+    const pexKey = pexEnabled
+      ? (settings.pexels_api_key || process.env.PEXELS_API_KEY || "").trim()
+      : "";
 
     const [pixRes, covRes, pexRes, wikiRes, nasaRes] = await Promise.allSettled([
       searchPixabay(cleanQ, pixKey, format),

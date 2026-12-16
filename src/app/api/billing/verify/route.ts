@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { getSessionUser } from "@/lib/auth";
 import { getAllSettings } from "@/lib/settings";
-import { dbRun } from "@/lib/db";
+import { dbGet, dbRun } from "@/lib/db";
 
 export const runtime = "nodejs";
 
@@ -43,7 +43,28 @@ export async function POST(req: NextRequest) {
     orderId,
     user.id
   );
-  await dbRun(`UPDATE honyme_users SET plan = 'pro' WHERE id = ?`, user.id);
+  const nowIso = new Date().toISOString();
+  const endIso = new Date(Date.now() + 30 * 86400 * 1000).toISOString();
+  await dbRun(
+    `UPDATE honyme_users SET plan = 'pro', plan_status = 'active', plan_end_date = ? WHERE id = ?`,
+    endIso,
+    user.id
+  );
+
+  // Assign an internal worker session for this paid user
+  const worker = await dbGet<{ session_id: string }>(
+    `SELECT session_id FROM honyme_worker_sessions WHERE status != 'off' ORDER BY last_used ASC LIMIT 1`
+  );
+  const assignedSession = worker?.session_id || "worker_01";
+  await dbRun(
+    `INSERT INTO honyme_user_sessions (user_id, session_id, plan_start, plan_end, active)
+     VALUES (?, ?, ?, ?, TRUE)
+     ON CONFLICT (user_id) DO UPDATE SET session_id = EXCLUDED.session_id, plan_start = EXCLUDED.plan_start, plan_end = EXCLUDED.plan_end, active = TRUE`,
+    user.id,
+    assignedSession,
+    nowIso,
+    endIso
+  );
 
   return NextResponse.json({ ok: true, plan: "pro" });
 }

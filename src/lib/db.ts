@@ -59,9 +59,61 @@ async function runSchemaAndSeeds(): Promise<void> {
       password_hash TEXT NOT NULL,
       role TEXT NOT NULL DEFAULT 'user',
       plan TEXT NOT NULL DEFAULT 'free',
+      plan_status TEXT NOT NULL DEFAULT 'free',
+      plan_end_date TEXT NOT NULL DEFAULT '',
       videos_today INTEGER NOT NULL DEFAULT 0,
       videos_today_date TEXT NOT NULL DEFAULT '',
       total_videos INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL
+    );
+
+    ALTER TABLE honyme_users ADD COLUMN IF NOT EXISTS plan_status TEXT NOT NULL DEFAULT 'free';
+    ALTER TABLE honyme_users ADD COLUMN IF NOT EXISTS plan_end_date TEXT NOT NULL DEFAULT '';
+
+    CREATE TABLE IF NOT EXISTS honyme_plans (
+      plan_id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      price INTEGER NOT NULL,
+      videos_per_day INTEGER NOT NULL,
+      max_seconds INTEGER NOT NULL DEFAULT 50
+    );
+
+    CREATE TABLE IF NOT EXISTS honyme_worker_sessions (
+      session_id TEXT PRIMARY KEY,
+      status TEXT NOT NULL DEFAULT 'free',
+      last_used TEXT NOT NULL DEFAULT '',
+      account_label TEXT NOT NULL DEFAULT ''
+    );
+
+    CREATE TABLE IF NOT EXISTS honyme_user_sessions (
+      user_id TEXT PRIMARY KEY,
+      session_id TEXT NOT NULL,
+      plan_start TEXT NOT NULL,
+      plan_end TEXT NOT NULL,
+      active BOOLEAN NOT NULL DEFAULT TRUE
+    );
+
+    CREATE TABLE IF NOT EXISTS honyme_jobs (
+      job_id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      session_id TEXT NOT NULL DEFAULT '',
+      locked_by_session_id TEXT NOT NULL DEFAULT '',
+      prompt TEXT NOT NULL,
+      format TEXT NOT NULL DEFAULT '9:16',
+      status TEXT NOT NULL DEFAULT 'queued',
+      video_source TEXT NOT NULL DEFAULT 'hyperframes',
+      scenes_json TEXT NOT NULL DEFAULT '[]',
+      error_message TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS honyme_renders (
+      id TEXT PRIMARY KEY,
+      job_id TEXT NOT NULL UNIQUE,
+      video_url TEXT NOT NULL,
+      duration_sec DOUBLE PRECISION NOT NULL DEFAULT 0,
+      size_mb DOUBLE PRECISION NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL
     );
 
@@ -131,8 +183,15 @@ async function runSchemaAndSeeds(): Promise<void> {
   const defaults: Record<string, string> = {
     site_name: "Honyme AI",
     daily_free_limit: "3",
+    pro_daily_limit: "20",
     max_duration_sec: "50",
+    max_queue_length: "20",
     pro_price_inr: "299",
+    video_source_mode: "auto",
+    api_pixabay_enabled: "true",
+    api_pexels_enabled: "true",
+    api_music_enabled: "true",
+    api_hyperframes_enabled: "true",
     pixabay_api_key: "",
     coverr_api_key: "",
     pexels_api_key: "",
@@ -151,6 +210,25 @@ async function runSchemaAndSeeds(): Promise<void> {
     await rawRun(
       `INSERT INTO honyme_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO NOTHING`,
       [k, v, nowIso]
+    );
+  }
+
+  // Seed plans & internal worker sessions
+  await rawRun(
+    `INSERT INTO honyme_plans (plan_id, name, price, videos_per_day, max_seconds) VALUES (?, ?, ?, ?, ?) ON CONFLICT (plan_id) DO NOTHING`,
+    ["free", "Free", 0, 0, 50]
+  );
+  await rawRun(
+    `INSERT INTO honyme_plans (plan_id, name, price, videos_per_day, max_seconds) VALUES (?, ?, ?, ?, ?) ON CONFLICT (plan_id) DO NOTHING`,
+    ["pro", "Honyme Pro", 299, 20, 50]
+  );
+  for (const w of [
+    { id: "worker_01", label: "Internal Worker 01" },
+    { id: "worker_02", label: "Internal Worker 02" },
+  ]) {
+    await rawRun(
+      `INSERT INTO honyme_worker_sessions (session_id, status, last_used, account_label) VALUES (?, 'free', ?, ?) ON CONFLICT (session_id) DO NOTHING`,
+      [w.id, nowIso, w.label]
     );
   }
 

@@ -4,8 +4,15 @@ import { AdminSettings, PublicSettings } from "@/types/honyme";
 const SETTING_KEYS: Array<keyof AdminSettings> = [
   "site_name",
   "daily_free_limit",
+  "pro_daily_limit",
   "max_duration_sec",
+  "max_queue_length",
   "pro_price_inr",
+  "video_source_mode",
+  "api_pixabay_enabled",
+  "api_pexels_enabled",
+  "api_music_enabled",
+  "api_hyperframes_enabled",
   "pixabay_api_key",
   "coverr_api_key",
   "pexels_api_key",
@@ -31,11 +38,22 @@ export async function getAllSettings(): Promise<AdminSettings> {
   const ai_provider: AdminSettings["ai_provider"] =
     prov === "gemini" || prov === "groq" || prov === "nvidia" ? prov : "openai";
 
+  const sourceMode = map.video_source_mode;
+  const video_source_mode: AdminSettings["video_source_mode"] =
+    sourceMode === "muse_only" || sourceMode === "hyperframes_only" ? sourceMode : "auto";
+
   return {
     site_name: map.site_name || "Honyme AI",
     daily_free_limit: map.daily_free_limit || "3",
+    pro_daily_limit: map.pro_daily_limit || "20",
     max_duration_sec: map.max_duration_sec || "50",
+    max_queue_length: map.max_queue_length || "20",
     pro_price_inr: map.pro_price_inr || "299",
+    video_source_mode,
+    api_pixabay_enabled: map.api_pixabay_enabled === "false" ? "false" : "true",
+    api_pexels_enabled: map.api_pexels_enabled === "false" ? "false" : "true",
+    api_music_enabled: map.api_music_enabled === "false" ? "false" : "true",
+    api_hyperframes_enabled: map.api_hyperframes_enabled === "false" ? "false" : "true",
     pixabay_api_key: map.pixabay_api_key || "",
     coverr_api_key: map.coverr_api_key || "",
     pexels_api_key: map.pexels_api_key || "",

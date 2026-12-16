@@ -3,17 +3,20 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
+  Activity,
+  Cpu,
   Database,
   Flag,
   KeyRound,
   Loader2,
+  Plus,
   Save,
   ShieldCheck,
   Users,
 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import { useAuth } from "@/components/AuthProvider";
-import { AdminSettings, UserPublic } from "@/types/honyme";
+import { AdminSettings, UserPublic, VideoSourceMode } from "@/types/honyme";
 
 interface ReportedClipRow {
   id: string;
@@ -25,6 +28,24 @@ interface ReportedClipRow {
   created_at: string;
 }
 
+interface WorkerSessionRow {
+  session_id: string;
+  status: "free" | "busy" | "off";
+  last_used: string;
+  account_label: string;
+}
+
+interface JobRow {
+  job_id: string;
+  user_id: string;
+  session_id: string;
+  prompt: string;
+  format: string;
+  status: string;
+  video_source: string;
+  created_at: string;
+}
+
 interface OverviewData {
   kpis: {
     totalUsers: number;
@@ -33,9 +54,12 @@ interface OverviewData {
     totalExports: number;
     cachedKeywords: number;
     reportedClips: number;
+    activeJobs: number;
   };
   users: UserPublic[];
   reports: ReportedClipRow[];
+  workerSessions: WorkerSessionRow[];
+  jobs: JobRow[];
   settings: AdminSettings;
 }
 
@@ -50,6 +74,7 @@ export default function SecretHonymeAdminPage() {
   const { user, loading, refreshAuth } = useAuth();
   const [data, setData] = useState<OverviewData | null>(null);
   const [settings, setSettings] = useState<AdminSettings | null>(null);
+  const [newWorkerId, setNewWorkerId] = useState("");
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -99,9 +124,30 @@ export default function SecretHonymeAdminPage() {
     await loadOverview();
   };
 
+  const toggleWorkerStatus = async (w: WorkerSessionRow) => {
+    const next = w.status === "off" ? "free" : "off";
+    await fetch("/api/admin/sessions", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sessionId: w.session_id, status: next }),
+    });
+    await loadOverview();
+  };
+
+  const addWorkerSession = async () => {
+    if (!newWorkerId.trim()) return;
+    await fetch("/api/admin/sessions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sessionId: newWorkerId.trim(), accountLabel: newWorkerId.trim() }),
+    });
+    setNewWorkerId("");
+    await loadOverview();
+  };
+
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#060607] text-zinc-400">
+      <div className="flex min-h-screen items-center justify-center bg-[#050506] text-zinc-400">
         <Loader2 className="h-5 w-5 animate-spin" />
       </div>
     );
@@ -109,7 +155,7 @@ export default function SecretHonymeAdminPage() {
 
   if (!user || user.role !== "admin") {
     return (
-      <div className="min-h-screen bg-[#060607] text-[#F5F5F2]">
+      <div className="min-h-screen bg-[#050506] text-[#F5F5F2]">
         <Navbar />
         <main className="mx-auto max-w-md px-4 py-20 text-center">
           <ShieldCheck className="mx-auto h-10 w-10 text-[#FF5A1F]" />
@@ -121,7 +167,7 @@ export default function SecretHonymeAdminPage() {
             href="/login"
             className="mt-5 inline-block rounded-xl bg-[#FF5A1F] px-5 py-2.5 text-xs font-extrabold text-black"
           >
-            Go to Login
+            Sign In
           </Link>
         </main>
       </div>
@@ -129,14 +175,14 @@ export default function SecretHonymeAdminPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#060607] text-[#F5F5F2]">
+    <div className="min-h-screen bg-[#050506] text-[#F5F5F2]">
       <Navbar />
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 space-y-6">
+      <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold text-white">Honyme AI Admin Vault</h1>
             <p className="text-xs text-zinc-400">
-              Users, Daily Limits, Stock Clip Keys, AI Provider &amp; Reported Clips
+              Worker Sessions, Queue Jobs, Video Source Routing, API ON/OFF Toggles &amp; Billing
             </p>
           </div>
           {msg && <span className="text-xs font-bold text-emerald-400">{msg}</span>}
@@ -144,18 +190,19 @@ export default function SecretHonymeAdminPage() {
 
         {/* KPIs */}
         {data && (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
             {[
               { label: "Total Users", val: data.kpis.totalUsers },
               { label: "Pro Users", val: data.kpis.proUsers },
-              { label: "Saved Projects", val: data.kpis.totalProjects },
+              { label: "Active Jobs", val: data.kpis.activeJobs },
+              { label: "Total Jobs", val: data.jobs.length },
               { label: "Total Exports", val: data.kpis.totalExports },
               { label: "Cached Queries", val: data.kpis.cachedKeywords },
               { label: "Reported Clips", val: data.kpis.reportedClips },
             ].map((k) => (
               <div
                 key={k.label}
-                className="rounded-xl border border-white/[0.08] bg-[#0D0D10] p-4"
+                className="rounded-xl border border-white/[0.08] bg-[#0A0A0D] p-4"
               >
                 <div className="text-[11px] text-zinc-400">{k.label}</div>
                 <div className="mt-1 font-mono text-2xl font-bold text-white">{k.val}</div>
@@ -167,23 +214,23 @@ export default function SecretHonymeAdminPage() {
         {/* Settings */}
         {settings && (
           <div className="grid gap-6 lg:grid-cols-2">
-            {/* Stock APIs & Limits */}
-            <div className="rounded-2xl border border-white/[0.08] bg-[#0D0D10] p-5 space-y-4">
+            {/* Limits, Video Source Mode & API ON/OFF */}
+            <div className="space-y-4 rounded-2xl border border-white/[0.08] bg-[#0A0A0D] p-5">
               <h2 className="flex items-center gap-2 text-sm font-bold text-white">
                 <Database className="h-4 w-4 text-[#FF5A1F]" />
-                <span>Stock Clip APIs &amp; Limits</span>
+                <span>Queue Limits, Video Source &amp; API ON/OFF</span>
               </h2>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div>
-                  <label className="mb-1 block text-[11px] text-zinc-400">Daily Free Limit</label>
+                  <label className="mb-1 block text-[11px] text-zinc-400">Pro Daily Limit</label>
                   <input
                     type="number"
-                    value={settings.daily_free_limit}
+                    value={settings.pro_daily_limit}
                     onChange={(e) =>
-                      setSettings({ ...settings, daily_free_limit: e.target.value })
+                      setSettings({ ...settings, pro_daily_limit: e.target.value })
                     }
-                    className="w-full rounded-xl border border-white/10 bg-[#060607] px-3 py-2 text-xs text-white"
+                    className="w-full rounded-xl border border-white/10 bg-[#050506] px-3 py-2 text-xs text-white"
                   />
                 </div>
                 <div>
@@ -194,7 +241,18 @@ export default function SecretHonymeAdminPage() {
                     onChange={(e) =>
                       setSettings({ ...settings, max_duration_sec: e.target.value })
                     }
-                    className="w-full rounded-xl border border-white/10 bg-[#060607] px-3 py-2 text-xs text-white"
+                    className="w-full rounded-xl border border-white/10 bg-[#050506] px-3 py-2 text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] text-zinc-400">Max Queue</label>
+                  <input
+                    type="number"
+                    value={settings.max_queue_length}
+                    onChange={(e) =>
+                      setSettings({ ...settings, max_queue_length: e.target.value })
+                    }
+                    className="w-full rounded-xl border border-white/10 bg-[#050506] px-3 py-2 text-xs text-white"
                   />
                 </div>
                 <div>
@@ -205,13 +263,79 @@ export default function SecretHonymeAdminPage() {
                     onChange={(e) =>
                       setSettings({ ...settings, pro_price_inr: e.target.value })
                     }
-                    className="w-full rounded-xl border border-white/10 bg-[#060607] px-3 py-2 text-xs text-white"
+                    className="w-full rounded-xl border border-white/10 bg-[#050506] px-3 py-2 text-xs text-white"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] text-zinc-400">Pixabay API Key (Free)</label>
+                <label className="mb-1.5 block text-[11px] font-semibold text-zinc-300">
+                  Video Source Routing Mode
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {(
+                    [
+                      { id: "auto", label: "Auto (Muse → HF)" },
+                      { id: "muse_only", label: "Muse Only" },
+                      { id: "hyperframes_only", label: "HyperFrames Only" },
+                    ] as Array<{ id: VideoSourceMode; label: string }>
+                  ).map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setSettings({ ...settings, video_source_mode: m.id })}
+                      className={`rounded-xl border py-2 text-[11px] font-bold ${
+                        settings.video_source_mode === m.id
+                          ? "border-[#FF5A1F] bg-[#FF5A1F]/20 text-white"
+                          : "border-white/10 bg-[#050506] text-zinc-400"
+                      }`}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-[11px] font-semibold text-zinc-300">
+                  API ON / OFF Switches
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  {(
+                    [
+                      { key: "api_pixabay_enabled", label: "Pixabay API" },
+                      { key: "api_pexels_enabled", label: "Pexels API" },
+                      { key: "api_music_enabled", label: "Music API" },
+                      { key: "api_hyperframes_enabled", label: "HyperFrames Render" },
+                    ] as const
+                  ).map((item) => {
+                    const isOn = settings[item.key] !== "false";
+                    return (
+                      <button
+                        key={item.key}
+                        type="button"
+                        onClick={() =>
+                          setSettings({
+                            ...settings,
+                            [item.key]: isOn ? "false" : "true",
+                          })
+                        }
+                        className={`flex items-center justify-between rounded-xl border px-3 py-2 text-xs font-bold ${
+                          isOn
+                            ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+                            : "border-rose-500/30 bg-rose-500/10 text-rose-300"
+                        }`}
+                      >
+                        <span>{item.label}</span>
+                        <span>{isOn ? "ON" : "OFF"}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[11px] text-zinc-400">Pixabay API Key</label>
                 <input
                   type="password"
                   autoComplete="new-password"
@@ -219,22 +343,8 @@ export default function SecretHonymeAdminPage() {
                   onChange={(e) =>
                     setSettings({ ...settings, pixabay_api_key: e.target.value })
                   }
-                  placeholder="Pixabay API Key"
-                  className="w-full rounded-xl border border-white/10 bg-[#060607] px-3 py-2 font-mono text-xs text-white"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-[11px] text-zinc-400">Coverr API Key (Free)</label>
-                <input
-                  type="password"
-                  autoComplete="new-password"
-                  value={settings.coverr_api_key}
-                  onChange={(e) =>
-                    setSettings({ ...settings, coverr_api_key: e.target.value })
-                  }
-                  placeholder="Coverr Bearer Token"
-                  className="w-full rounded-xl border border-white/10 bg-[#060607] px-3 py-2 font-mono text-xs text-white"
+                  placeholder="New Pixabay API Key"
+                  className="w-full rounded-xl border border-white/10 bg-[#050506] px-3 py-2 font-mono text-xs text-white"
                 />
               </div>
 
@@ -248,16 +358,16 @@ export default function SecretHonymeAdminPage() {
                     setSettings({ ...settings, pexels_api_key: e.target.value })
                   }
                   placeholder="Pexels API Key"
-                  className="w-full rounded-xl border border-white/10 bg-[#060607] px-3 py-2 font-mono text-xs text-white"
+                  className="w-full rounded-xl border border-white/10 bg-[#050506] px-3 py-2 font-mono text-xs text-white"
                 />
               </div>
             </div>
 
-            {/* AI Provider & Model Switch */}
-            <div className="rounded-2xl border border-white/[0.08] bg-[#0D0D10] p-5 space-y-4">
+            {/* AI Engine & Razorpay */}
+            <div className="space-y-4 rounded-2xl border border-white/[0.08] bg-[#0A0A0D] p-5">
               <h2 className="flex items-center gap-2 text-sm font-bold text-white">
                 <KeyRound className="h-4 w-4 text-[#FF5A1F]" />
-                <span>AI Scene &amp; Script Engine</span>
+                <span>AI Scene Engine &amp; Razorpay</span>
               </h2>
 
               <div className="grid grid-cols-4 gap-2">
@@ -275,7 +385,7 @@ export default function SecretHonymeAdminPage() {
                     className={`rounded-xl border py-2 text-xs font-bold uppercase ${
                       settings.ai_provider === p
                         ? "border-[#FF5A1F] bg-[#FF5A1F]/20 text-white"
-                        : "border-white/10 bg-[#060607] text-zinc-400"
+                        : "border-white/10 bg-[#050506] text-zinc-400"
                     }`}
                   >
                     {p}
@@ -288,7 +398,7 @@ export default function SecretHonymeAdminPage() {
                 <select
                   value={settings.ai_model}
                   onChange={(e) => setSettings({ ...settings, ai_model: e.target.value })}
-                  className="w-full rounded-xl border border-white/10 bg-[#060607] px-3 py-2 text-xs text-white"
+                  className="w-full rounded-xl border border-white/10 bg-[#050506] px-3 py-2 text-xs text-white"
                 >
                   {AI_MODELS[settings.ai_provider].map((m) => (
                     <option key={m} value={m}>
@@ -325,7 +435,7 @@ export default function SecretHonymeAdminPage() {
                     else setSettings({ ...settings, nvidia_api_key: val });
                   }}
                   placeholder="Paste API key..."
-                  className="w-full rounded-xl border border-white/10 bg-[#060607] px-3 py-2 font-mono text-xs text-white"
+                  className="w-full rounded-xl border border-white/10 bg-[#050506] px-3 py-2 font-mono text-xs text-white"
                 />
               </div>
 
@@ -341,7 +451,7 @@ export default function SecretHonymeAdminPage() {
                     setSettings({ ...settings, razorpay_key_id: e.target.value })
                   }
                   placeholder="rzp_test_..."
-                  className="w-full rounded-xl border border-white/10 bg-[#060607] px-3 py-2 font-mono text-xs text-white"
+                  className="w-full rounded-xl border border-white/10 bg-[#050506] px-3 py-2 font-mono text-xs text-white"
                 />
               </div>
 
@@ -357,7 +467,7 @@ export default function SecretHonymeAdminPage() {
                     setSettings({ ...settings, razorpay_key_secret: e.target.value })
                   }
                   placeholder="Razorpay Key Secret"
-                  className="w-full rounded-xl border border-white/10 bg-[#060607] px-3 py-2 font-mono text-xs text-white"
+                  className="w-full rounded-xl border border-white/10 bg-[#050506] px-3 py-2 font-mono text-xs text-white"
                 />
               </div>
 
@@ -374,12 +484,107 @@ export default function SecretHonymeAdminPage() {
           </div>
         )}
 
+        {/* Internal Worker Sessions (Admin Only) */}
+        {data && (
+          <div className="rounded-2xl border border-white/[0.08] bg-[#0A0A0D] p-5">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-sm font-bold text-white">
+                <Cpu className="h-4 w-4 text-[#FF5A1F]" />
+                <span>Internal Worker Sessions ({data.workerSessions.length})</span>
+              </h2>
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={newWorkerId}
+                  onChange={(e) => setNewWorkerId(e.target.value)}
+                  placeholder="worker_03"
+                  className="rounded-lg border border-white/10 bg-[#050506] px-3 py-1.5 font-mono text-xs text-white"
+                />
+                <button
+                  type="button"
+                  onClick={addWorkerSession}
+                  className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Add Worker</span>
+                </button>
+              </div>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {data.workerSessions.map((w) => (
+                <div
+                  key={w.session_id}
+                  className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#050506] px-3.5 py-2.5 text-xs"
+                >
+                  <div>
+                    <div className="font-mono font-bold text-white">{w.session_id}</div>
+                    <div className="text-[10px] text-zinc-500">{w.account_label}</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => toggleWorkerStatus(w)}
+                    className={`rounded-full px-2.5 py-1 font-mono text-[10px] font-bold uppercase ${
+                      w.status === "free"
+                        ? "bg-emerald-500/20 text-emerald-300"
+                        : w.status === "busy"
+                          ? "bg-amber-500/20 text-amber-300"
+                          : "bg-rose-500/20 text-rose-300"
+                    }`}
+                  >
+                    {w.status}
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Recent Video Jobs */}
+        {data && (
+          <div className="rounded-2xl border border-white/[0.08] bg-[#0A0A0D] p-5">
+            <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-white">
+              <Activity className="h-4 w-4 text-[#FF5A1F]" />
+              <span>Video Generation Jobs ({data.jobs.length})</span>
+            </h2>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-white/10 text-zinc-400">
+                    <th className="py-2 pr-3">Job ID</th>
+                    <th className="py-2 pr-3">Status</th>
+                    <th className="py-2 pr-3">Video Source</th>
+                    <th className="py-2 pr-3">Worker</th>
+                    <th className="py-2">Prompt</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/[0.06]">
+                  {data.jobs.map((j) => (
+                    <tr key={j.job_id}>
+                      <td className="py-2 pr-3 font-mono text-[11px] text-zinc-300">{j.job_id}</td>
+                      <td className="py-2 pr-3 font-mono text-[11px] uppercase text-emerald-300">
+                        {j.status}
+                      </td>
+                      <td className="py-2 pr-3 font-mono text-[11px] text-amber-300">
+                        {j.video_source}
+                      </td>
+                      <td className="py-2 pr-3 font-mono text-[11px] text-zinc-400">
+                        {j.session_id}
+                      </td>
+                      <td className="max-w-xs truncate py-2 text-zinc-300">{j.prompt}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
         {/* Users Table */}
         {data && (
-          <div className="rounded-2xl border border-white/[0.08] bg-[#0D0D10] p-5">
+          <div className="rounded-2xl border border-white/[0.08] bg-[#0A0A0D] p-5">
             <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-white">
               <Users className="h-4 w-4 text-[#FF5A1F]" />
-              <span>Users ({data.users.length})</span>
+              <span>Users &amp; Plans ({data.users.length})</span>
             </h2>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
@@ -397,7 +602,7 @@ export default function SecretHonymeAdminPage() {
                     <tr key={u.id}>
                       <td className="py-2 pr-3 font-semibold text-white">{u.name}</td>
                       <td className="py-2 pr-3 text-zinc-400">{u.email}</td>
-                      <td className="py-2 pr-3 uppercase font-mono text-[11px]">{u.plan}</td>
+                      <td className="py-2 pr-3 font-mono text-[11px] uppercase">{u.plan}</td>
                       <td className="py-2 pr-3 font-mono">
                         {u.videosToday} / {u.totalVideos}
                       </td>
@@ -422,7 +627,7 @@ export default function SecretHonymeAdminPage() {
 
         {/* Reported Clips */}
         {data && data.reports.length > 0 && (
-          <div className="rounded-2xl border border-white/[0.08] bg-[#0D0D10] p-5">
+          <div className="rounded-2xl border border-white/[0.08] bg-[#0A0A0D] p-5">
             <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-white">
               <Flag className="h-4 w-4 text-rose-400" />
               <span>Reported Clips ({data.reports.length})</span>
@@ -431,11 +636,15 @@ export default function SecretHonymeAdminPage() {
               {data.reports.map((r) => (
                 <div
                   key={r.id}
-                  className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-[#060607] px-3 py-2"
+                  className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-[#050506] px-3 py-2"
                 >
                   <div>
-                    <span className="font-bold text-white">[{r.source}] {r.title}</span>
-                    <span className="ml-2 text-zinc-400">({r.clip_id}) — {r.reason}</span>
+                    <span className="font-bold text-white">
+                      [{r.source}] {r.title}
+                    </span>
+                    <span className="ml-2 text-zinc-400">
+                      ({r.clip_id}) — {r.reason}
+                    </span>
                   </div>
                   <span className="font-mono text-[10px] text-zinc-500">
                     {new Date(r.created_at).toLocaleDateString()}

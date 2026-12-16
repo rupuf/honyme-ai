@@ -34,7 +34,6 @@ import {
   ExportQuality,
   SceneItem,
   StockClip,
-  TemplateKind,
   TransitionKind,
 } from "@/types/honyme";
 import { formatCaptionText } from "@/lib/hindiHelper";
@@ -123,18 +122,28 @@ function StudioInner() {
       setErrorMsg("Please enter a script or record your voice first.");
       return;
     }
+    if (!user || (access && !access.isPro)) {
+      setPayOpen(true);
+      setErrorMsg("An active Pro plan is required to generate videos.");
+      return;
+    }
     setErrorMsg(null);
     setIsSplitting(true);
     try {
-      const res = await fetch("/api/scenes/split", {
+      const res = await fetch("/api/video/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ script, format, template: "Reel" as TemplateKind }),
+        body: JSON.stringify({ prompt: script, format }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to split scenes.");
+      if (res.status === 402 || data.code === "PRO_REQUIRED") {
+        setPayOpen(true);
+        throw new Error(data.error || "Active Pro plan required.");
+      }
+      if (!res.ok) throw new Error(data.error || "Failed to generate video scenes.");
       setScenes(data.scenes || []);
       setActiveSceneIdx(0);
+      await refreshAuth();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Scene generation failed.");
     } finally {
@@ -577,8 +586,19 @@ function StudioInner() {
                 ) : (
                   <Layers className="h-4 w-4" />
                 )}
-                <span>{isSplitting ? "Directing Scenes..." : "Generate Video Scenes"}</span>
+                <span>
+                  {isSplitting
+                    ? "Generating Scenes (2–5 min queue)..."
+                    : access?.isPro
+                      ? "Generate Video Scenes"
+                      : "Upgrade to Pro to Generate"}
+                </span>
               </button>
+              {!access?.isPro && (
+                <p className="mt-2 text-center text-[11px] text-amber-300">
+                  Paid Pro plan required to submit prompts and generate videos.
+                </p>
+              )}
             </div>
 
             {/* Caption Style & Export Controls */}

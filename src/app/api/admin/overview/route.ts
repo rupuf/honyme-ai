@@ -11,21 +11,45 @@ export async function GET() {
     return NextResponse.json({ error: "Admin access required." }, { status: 403 });
   }
 
-  const [users, projectsCountRow, cacheCountRow, reports, settings] = await Promise.all([
-    dbAll<DbUserRow>("SELECT * FROM honyme_users ORDER BY created_at DESC LIMIT 100"),
-    dbGet<{ cnt: string | number }>("SELECT COUNT(*) as cnt FROM honyme_projects"),
-    dbGet<{ cnt: string | number }>("SELECT COUNT(*) as cnt FROM honyme_clip_cache"),
-    dbAll<{
-      id: string;
-      user_id: string;
-      clip_id: string;
-      source: string;
-      title: string;
-      reason: string;
-      created_at: string;
-    }>("SELECT * FROM honyme_reported_clips ORDER BY created_at DESC LIMIT 50"),
-    getAllSettings(),
-  ]);
+  const [users, projectsCountRow, cacheCountRow, reports, settings, workerSessions, userSessions, jobs] =
+    await Promise.all([
+      dbAll<DbUserRow>("SELECT * FROM honyme_users ORDER BY created_at DESC LIMIT 100"),
+      dbGet<{ cnt: string | number }>("SELECT COUNT(*) as cnt FROM honyme_projects"),
+      dbGet<{ cnt: string | number }>("SELECT COUNT(*) as cnt FROM honyme_clip_cache"),
+      dbAll<{
+        id: string;
+        user_id: string;
+        clip_id: string;
+        source: string;
+        title: string;
+        reason: string;
+        created_at: string;
+      }>("SELECT * FROM honyme_reported_clips ORDER BY created_at DESC LIMIT 50"),
+      getAllSettings(),
+      dbAll<{
+        session_id: string;
+        status: string;
+        last_used: string;
+        account_label: string;
+      }>("SELECT * FROM honyme_worker_sessions ORDER BY session_id ASC"),
+      dbAll<{
+        user_id: string;
+        session_id: string;
+        plan_start: string;
+        plan_end: string;
+        active: boolean;
+      }>("SELECT * FROM honyme_user_sessions ORDER BY plan_start DESC LIMIT 100"),
+      dbAll<{
+        job_id: string;
+        user_id: string;
+        session_id: string;
+        prompt: string;
+        format: string;
+        status: string;
+        video_source: string;
+        created_at: string;
+      }>("SELECT job_id, user_id, session_id, prompt, format, status, video_source, created_at FROM honyme_jobs ORDER BY created_at DESC LIMIT 50"),
+    ]);
 
   const publicUsers = users.map(toUserPublic);
   const totalExports = publicUsers.reduce((acc, u) => acc + u.totalVideos, 0);
@@ -38,9 +62,13 @@ export async function GET() {
       totalExports,
       cachedKeywords: Number(cacheCountRow?.cnt || 0),
       reportedClips: reports.length,
+      activeJobs: jobs.filter((j) => ["queued", "writing_html", "rendering"].includes(j.status)).length,
     },
     users: publicUsers,
     reports,
+    workerSessions,
+    userSessions,
+    jobs,
     settings,
   });
 }

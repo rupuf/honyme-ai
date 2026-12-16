@@ -83,11 +83,21 @@ export interface AccessState {
   reason?: string;
 }
 
+export type VideoSourceMode = "auto" | "muse_only" | "hyperframes_only";
+export type JobStatus = "queued" | "writing_html" | "rendering" | "ready" | "failed";
+
 export interface AdminSettings {
   site_name: string;
   daily_free_limit: string;
+  pro_daily_limit: string;
   max_duration_sec: string;
+  max_queue_length: string;
   pro_price_inr: string;
+  video_source_mode: VideoSourceMode;
+  api_pixabay_enabled: string;
+  api_pexels_enabled: string;
+  api_music_enabled: string;
+  api_hyperframes_enabled: string;
   pixabay_api_key: string;
   coverr_api_key: string;
   pexels_api_key: string;

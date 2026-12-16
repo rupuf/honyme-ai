@@ -10,6 +10,6 @@ export async function GET() {
     price: number;
     videos_per_day: number;
     max_seconds: number;
-  }>("SELECT * FROM honyme_plans ORDER BY price ASC");
+  }>("SELECT * FROM honyme_plans WHERE price > 0 ORDER BY price ASC");
   return NextResponse.json({ plans });
 }

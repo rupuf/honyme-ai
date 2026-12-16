@@ -33,10 +33,9 @@ export default function PricingPage() {
   }, []);
 
   const displayPlans: PlanItem[] =
-    plans.length > 0
-      ? plans
+    plans.filter((p) => p.price > 0).length > 0
+      ? plans.filter((p) => p.price > 0)
       : [
-          { plan_id: "free", name: "Free", price: 0, videos_per_day: 0, max_seconds: 50 },
           {
             plan_id: "pro",
             name: "Honyme Pro",
@@ -62,61 +61,39 @@ export default function PricingPage() {
 
         <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {displayPlans.map((pl) => {
-            const isFree = pl.price <= 0;
             return (
               <div
                 key={pl.plan_id}
-                className={`flex flex-col justify-between rounded-2xl border p-7 ${
-                  isFree
-                    ? "border-white/[0.08] bg-[#0A0A0D]"
-                    : "border-[#FF5A1F]/40 bg-[#0F0F13]"
-                }`}
+                className="flex flex-col justify-between rounded-2xl border border-[#FF5A1F]/40 bg-[#0F0F13] p-7"
               >
                 <div>
-                  <span
-                    className={`inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-widest ${
-                      isFree ? "text-zinc-400" : "text-[#FF5A1F]"
-                    }`}
-                  >
-                    {!isFree && <Crown className="h-3.5 w-3.5" />}
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[#FF5A1F]">
+                    <Crown className="h-3.5 w-3.5" />
                     {pl.name}
                   </span>
                   <div className="mt-3 flex items-baseline gap-1.5">
                     <span className="font-mono text-4xl font-bold text-white">
                       ₹{pl.price}
                     </span>
-                    <span className="text-xs text-zinc-400">
-                      {isFree ? "/ account" : "/ month"}
-                    </span>
+                    <span className="text-xs text-zinc-400">/ month</span>
                   </div>
                   <ul className="mt-6 space-y-2.5 text-xs text-zinc-300">
                     <li className="flex items-center gap-2">
-                      <Check className={`h-4 w-4 ${isFree ? "text-zinc-500" : "text-[#FF5A1F]"}`} />
-                      <span>
-                        {isFree
-                          ? "Studio preview access (upgrade required to generate)"
-                          : `${pl.videos_per_day} Videos / day`}
-                      </span>
+                      <Check className="h-4 w-4 text-[#FF5A1F]" />
+                      <span>{pl.videos_per_day} Videos / day</span>
                     </li>
                     <li className="flex items-center gap-2">
-                      <Check className={`h-4 w-4 ${isFree ? "text-zinc-500" : "text-[#FF5A1F]"}`} />
+                      <Check className="h-4 w-4 text-[#FF5A1F]" />
                       <span>Up to {pl.max_seconds}s per video</span>
                     </li>
                     <li className="flex items-center gap-2">
-                      <Check className={`h-4 w-4 ${isFree ? "text-zinc-500" : "text-[#FF5A1F]"}`} />
-                      <span>{isFree ? "720p Preview" : "1080p Full HD • No Watermark"}</span>
+                      <Check className="h-4 w-4 text-[#FF5A1F]" />
+                      <span>1080p Full HD • No Watermark</span>
                     </li>
                   </ul>
                 </div>
 
-                {isFree ? (
-                  <Link
-                    href={user ? "/studio" : "/signup"}
-                    className="mt-7 block w-full rounded-xl border border-white/15 bg-white/[0.05] py-3 text-center text-xs font-bold text-white hover:bg-white/[0.1]"
-                  >
-                    {user ? "Open Studio" : "Create Account"}
-                  </Link>
-                ) : user ? (
+                {user ? (
                   <button
                     type="button"
                     onClick={() => {

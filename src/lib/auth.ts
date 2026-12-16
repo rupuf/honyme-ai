@@ -97,19 +97,15 @@ export function computeAccessState(
     };
   }
 
-  const remaining = Math.max(0, pub.dailyFreeLimit - user.videosToday);
   return {
-    canExport: remaining > 0,
+    canExport: false,
     dailyUsed: user.videosToday,
-    dailyLimit: pub.dailyFreeLimit,
-    remainingToday: remaining,
+    dailyLimit: 0,
+    remainingToday: 0,
     isPro: false,
     watermark: true,
     maxQuality: "720p",
-    reason:
-      remaining === 0
-        ? `Daily free export limit (${pub.dailyFreeLimit}/day) reached. Upgrade to Pro (₹${pub.proPriceInr}/mo) for unlimited 1080p exports.`
-        : undefined,
+    reason: `An active paid plan (₹${pub.proPriceInr}/mo) is required to generate and export videos.`,
   };
 }
 

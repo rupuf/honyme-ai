@@ -74,9 +74,7 @@ export default function Navbar() {
             <div className="ml-1 flex items-center gap-2">
               {access && (
                 <span className="hidden rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 font-mono text-[10px] text-zinc-300 md:inline-block">
-                  {access.isPro
-                    ? "PRO • 1080P"
-                    : `${access.remainingToday}/${access.dailyLimit} LEFT`}
+                  {access.isPro ? "PRO • 1080P" : "PLAN REQUIRED"}
                 </span>
               )}
               <span className="hidden items-center gap-1 text-xs font-medium text-zinc-300 sm:inline-flex">

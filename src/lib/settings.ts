@@ -25,6 +25,9 @@ const SETTING_KEYS: Array<keyof AdminSettings> = [
   "razorpay_key_id",
   "razorpay_key_secret",
   "razorpay_mode",
+  "support_email",
+  "support_phone",
+  "instagram_url",
 ];
 
 export async function getAllSettings(): Promise<AdminSettings> {
@@ -66,6 +69,11 @@ export async function getAllSettings(): Promise<AdminSettings> {
     razorpay_key_id: map.razorpay_key_id || "",
     razorpay_key_secret: map.razorpay_key_secret || "",
     razorpay_mode: map.razorpay_mode === "live" ? "live" : "test",
+    support_email: map.support_email || "support@honyme.ai",
+    support_phone: map.support_phone || "",
+    instagram_url:
+      map.instagram_url ||
+      "https://www.instagram.com/honyme.online?evlk=MW1oNnR0Mm00MXpzZA%3D%3D&utm_source=qr",
   };
 }
 
@@ -88,6 +96,9 @@ export async function getPublicSettings(): Promise<PublicSettings> {
       s.razorpay_key_id.trim().startsWith("rzp_") && s.razorpay_key_secret.trim()
     ),
     razorpayMode: s.razorpay_mode,
+    supportEmail: s.support_email,
+    supportPhone: s.support_phone,
+    instagramUrl: s.instagram_url,
   };
 }
 

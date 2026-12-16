@@ -204,6 +204,9 @@ async function runSchemaAndSeeds(): Promise<void> {
     razorpay_key_id: "",
     razorpay_key_secret: "",
     razorpay_mode: "test",
+    support_email: "support@honyme.ai",
+    support_phone: "",
+    instagram_url: "https://www.instagram.com/honyme.online?evlk=MW1oNnR0Mm00MXpzZA%3D%3D&utm_source=qr",
   };
 
   for (const [k, v] of Object.entries(defaults)) {

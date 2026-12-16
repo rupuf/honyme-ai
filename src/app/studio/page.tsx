@@ -1,6 +1,7 @@
 "use client";
 
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   ArrowDown,
@@ -57,7 +58,7 @@ const SAMPLE_SCRIPT =
 function StudioInner() {
   const searchParams = useSearchParams();
   const projectIdParam = searchParams.get("project");
-  const { user, access, publicSettings, refreshAuth } = useAuth();
+  const { user, access, publicSettings, loading: authLoading, refreshAuth } = useAuth();
 
   const [projectId, setProjectId] = useState<string>("");
   const [title, setTitle] = useState("My 50s Creator Video");
@@ -452,6 +453,47 @@ function StudioInner() {
       setIsRendering(false);
     }
   };
+
+  if (authLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#060607] text-zinc-400">
+        <Loader2 className="h-5 w-5 animate-spin" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="min-h-screen bg-[#050506] text-[#F5F5F2]">
+        <Navbar />
+        <main className="mx-auto flex max-w-md flex-col items-center justify-center px-4 py-24 text-center">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#FF5A1F]/40 bg-[#FF5A1F]/15 text-[#FF5A1F]">
+            <Film className="h-6 w-6" />
+          </div>
+          <h1 className="mt-5 text-2xl font-bold text-white">
+            Sign Up to Access Honyme AI Studio
+          </h1>
+          <p className="mt-2 text-xs leading-relaxed text-zinc-400">
+            Create an account or sign in to open the video generator studio and direct your scenes.
+          </p>
+          <div className="mt-6 flex items-center gap-3">
+            <Link
+              href="/signup"
+              className="rounded-full bg-[#FF5A1F] px-6 py-3 text-xs font-extrabold uppercase tracking-wider text-black hover:bg-orange-400"
+            >
+              Get Started
+            </Link>
+            <Link
+              href="/login"
+              className="rounded-full border border-white/15 bg-white/[0.04] px-6 py-3 text-xs font-bold uppercase tracking-wider text-white hover:bg-white/[0.08]"
+            >
+              Sign In
+            </Link>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#060607] text-[#F5F5F2]">

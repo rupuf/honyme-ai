@@ -110,6 +110,9 @@ export interface AdminSettings {
   razorpay_key_id: string;
   razorpay_key_secret: string;
   razorpay_mode: "test" | "live";
+  support_email: string;
+  support_phone: string;
+  instagram_url: string;
 }
 
 export interface PublicSettings {
@@ -122,4 +125,7 @@ export interface PublicSettings {
   aiConfigured: boolean;
   razorpayConfigured: boolean;
   razorpayMode: "test" | "live";
+  supportEmail: string;
+  supportPhone: string;
+  instagramUrl: string;
 }

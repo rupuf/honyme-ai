@@ -22,6 +22,9 @@ const DEFAULT_PUBLIC: PublicSettings = {
   aiConfigured: false,
   razorpayConfigured: false,
   razorpayMode: "test",
+  supportEmail: "support@honyme.ai",
+  supportPhone: "",
+  instagramUrl: "https://www.instagram.com/honyme.online?evlk=MW1oNnR0Mm00MXpzZA%3D%3D&utm_source=qr",
 };
 
 const AuthContext = createContext<AuthContextValue>({

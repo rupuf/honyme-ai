@@ -1,21 +1,35 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
 import { getAllSettings } from "@/lib/settings";
-import { dbRun } from "@/lib/db";
+import { dbGet, dbRun } from "@/lib/db";
 import { generateId } from "@/lib/crypto";
 
 export const runtime = "nodejs";
 
-export async function POST() {
+export async function POST(req: Request) {
   const user = await getSessionUser();
   if (!user) {
     return NextResponse.json({ error: "Please log in first." }, { status: 401 });
   }
 
+  const body = await req.json().catch(() => ({}));
+  const requestedPlanId = String(body?.planId || "pro").trim();
+
   const settings = await getAllSettings();
-  const amountInr = Math.max(1, Number.parseInt(settings.pro_price_inr, 10) || 299);
+  const dbPlan = await dbGet<{
+    plan_id: string;
+    name: string;
+    price: number;
+  }>("SELECT plan_id, name, price FROM honyme_plans WHERE plan_id = ?", requestedPlanId);
+
+  const amountInr = Math.max(
+    1,
+    dbPlan && dbPlan.price > 0
+      ? Number(dbPlan.price)
+      : Number.parseInt(settings.pro_price_inr, 10) || 299
+  );
   const amountPaise = amountInr * 100;
-  const planName = `${settings.site_name} Pro (₹${amountInr}/mo)`;
+  const planName = dbPlan ? `${dbPlan.name} (₹${amountInr}/mo)` : `${settings.site_name} Pro (₹${amountInr}/mo)`;
   const keyId = settings.razorpay_key_id.trim();
   const keySecret = settings.razorpay_key_secret.trim();
   const nowIso = new Date().toISOString();

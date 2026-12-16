@@ -8,10 +8,12 @@ import {
   Database,
   Flag,
   KeyRound,
+  Layers,
   Loader2,
   Plus,
   Save,
   ShieldCheck,
+  Trash2,
   Users,
 } from "lucide-react";
 import Navbar from "@/components/Navbar";
@@ -46,6 +48,14 @@ interface JobRow {
   created_at: string;
 }
 
+interface PlanRow {
+  plan_id: string;
+  name: string;
+  price: number;
+  videos_per_day: number;
+  max_seconds: number;
+}
+
 interface OverviewData {
   kpis: {
     totalUsers: number;
@@ -60,6 +70,7 @@ interface OverviewData {
   reports: ReportedClipRow[];
   workerSessions: WorkerSessionRow[];
   jobs: JobRow[];
+  plans: PlanRow[];
   settings: AdminSettings;
 }
 
@@ -75,6 +86,10 @@ export default function SecretHonymeAdminPage() {
   const [data, setData] = useState<OverviewData | null>(null);
   const [settings, setSettings] = useState<AdminSettings | null>(null);
   const [newWorkerId, setNewWorkerId] = useState("");
+  const [newPlanName, setNewPlanName] = useState("");
+  const [newPlanPrice, setNewPlanPrice] = useState("499");
+  const [newPlanDaily, setNewPlanDaily] = useState("50");
+  const [newPlanSec, setNewPlanSec] = useState("50");
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -142,6 +157,29 @@ export default function SecretHonymeAdminPage() {
       body: JSON.stringify({ sessionId: newWorkerId.trim(), accountLabel: newWorkerId.trim() }),
     });
     setNewWorkerId("");
+    await loadOverview();
+  };
+
+  const addOrUpdatePlan = async () => {
+    if (!newPlanName.trim()) return;
+    await fetch("/api/admin/plans", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: newPlanName.trim(),
+        price: Number(newPlanPrice) || 299,
+        videos_per_day: Number(newPlanDaily) || 20,
+        max_seconds: Number(newPlanSec) || 50,
+      }),
+    });
+    setNewPlanName("");
+    await loadOverview();
+  };
+
+  const deletePlan = async (planId: string) => {
+    await fetch(`/api/admin/plans?planId=${encodeURIComponent(planId)}`, {
+      method: "DELETE",
+    });
     await loadOverview();
   };
 
@@ -471,6 +509,65 @@ export default function SecretHonymeAdminPage() {
                 />
               </div>
 
+              <div className="grid grid-cols-2 gap-2">
+                {(["test", "live"] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setSettings({ ...settings, razorpay_mode: m })}
+                    className={`rounded-xl border py-2 text-[11px] font-bold uppercase ${
+                      settings.razorpay_mode === m
+                        ? "border-[#FF5A1F] bg-[#FF5A1F]/20 text-white"
+                        : "border-white/10 bg-[#050506] text-zinc-400"
+                    }`}
+                  >
+                    Razorpay {m} Mode
+                  </button>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1 block text-[11px] text-zinc-400">Support Email</label>
+                  <input
+                    type="email"
+                    value={settings.support_email}
+                    onChange={(e) =>
+                      setSettings({ ...settings, support_email: e.target.value })
+                    }
+                    placeholder="support@honyme.ai"
+                    className="w-full rounded-xl border border-white/10 bg-[#050506] px-3 py-2 text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[11px] text-zinc-400">
+                    Support Phone / WhatsApp
+                  </label>
+                  <input
+                    type="text"
+                    value={settings.support_phone}
+                    onChange={(e) =>
+                      setSettings({ ...settings, support_phone: e.target.value })
+                    }
+                    placeholder="+91 9876543210"
+                    className="w-full rounded-xl border border-white/10 bg-[#050506] px-3 py-2 text-xs text-white"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[11px] text-zinc-400">Instagram URL</label>
+                <input
+                  type="url"
+                  value={settings.instagram_url}
+                  onChange={(e) =>
+                    setSettings({ ...settings, instagram_url: e.target.value })
+                  }
+                  placeholder="https://www.instagram.com/honyme.online..."
+                  className="w-full rounded-xl border border-white/10 bg-[#050506] px-3 py-2 text-xs text-white"
+                />
+              </div>
+
               <button
                 type="button"
                 onClick={saveSettings}
@@ -480,6 +577,83 @@ export default function SecretHonymeAdminPage() {
                 {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                 <span>Save All Settings</span>
               </button>
+            </div>
+          </div>
+        )}
+
+        {/* Subscription Plans Manager */}
+        {data && (
+          <div className="rounded-2xl border border-white/[0.08] bg-[#0A0A0D] p-5 space-y-4">
+            <h2 className="flex items-center gap-2 text-sm font-bold text-white">
+              <Layers className="h-4 w-4 text-[#FF5A1F]" />
+              <span>Subscription Plans ({data.plans?.length || 0})</span>
+            </h2>
+
+            <div className="grid gap-2 sm:grid-cols-5">
+              <input
+                type="text"
+                value={newPlanName}
+                onChange={(e) => setNewPlanName(e.target.value)}
+                placeholder="Plan Name (e.g. Agency)"
+                className="rounded-xl border border-white/10 bg-[#050506] px-3 py-2 text-xs text-white"
+              />
+              <input
+                type="number"
+                value={newPlanPrice}
+                onChange={(e) => setNewPlanPrice(e.target.value)}
+                placeholder="Price ₹"
+                className="rounded-xl border border-white/10 bg-[#050506] px-3 py-2 text-xs text-white"
+              />
+              <input
+                type="number"
+                value={newPlanDaily}
+                onChange={(e) => setNewPlanDaily(e.target.value)}
+                placeholder="Videos / Day"
+                className="rounded-xl border border-white/10 bg-[#050506] px-3 py-2 text-xs text-white"
+              />
+              <input
+                type="number"
+                value={newPlanSec}
+                onChange={(e) => setNewPlanSec(e.target.value)}
+                placeholder="Max Sec (50)"
+                className="rounded-xl border border-white/10 bg-[#050506] px-3 py-2 text-xs text-white"
+              />
+              <button
+                type="button"
+                onClick={addOrUpdatePlan}
+                className="inline-flex items-center justify-center gap-1 rounded-xl bg-[#FF5A1F] px-3 py-2 text-xs font-extrabold text-black hover:bg-orange-400"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Add / Update Plan</span>
+              </button>
+            </div>
+
+            <div className="grid gap-2 sm:grid-cols-3">
+              {(data.plans || []).map((pl) => (
+                <div
+                  key={pl.plan_id}
+                  className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#050506] px-3.5 py-2.5 text-xs"
+                >
+                  <div>
+                    <div className="font-bold text-white">
+                      {pl.name} — ₹{pl.price}/mo
+                    </div>
+                    <div className="text-[10px] text-zinc-400">
+                      {pl.videos_per_day} videos/day • {pl.max_seconds}s max
+                    </div>
+                  </div>
+                  {pl.plan_id !== "free" && pl.plan_id !== "pro" && (
+                    <button
+                      type="button"
+                      onClick={() => deletePlan(pl.plan_id)}
+                      className="rounded p-1 text-zinc-500 hover:text-rose-400"
+                      title="Delete plan"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              ))}
             </div>
           </div>
         )}

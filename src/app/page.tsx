@@ -2,12 +2,14 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Film, Play, Sparkles } from "lucide-react";
+import { ArrowRight, Film, Mail, Phone, Play, Sparkles } from "lucide-react";
 import Navbar from "@/components/Navbar";
+import { useAuth } from "@/components/AuthProvider";
 
 type DemoRatio = "9:16" | "1:1" | "16:9";
 
 export default function HomePage() {
+  const { user, publicSettings } = useAuth();
   const [demoRatio, setDemoRatio] = useState<DemoRatio>("16:9");
 
   return (
@@ -39,20 +41,33 @@ export default function HomePage() {
           </p>
 
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <Link
-              href="/studio"
-              className="inline-flex items-center gap-2.5 rounded-full bg-[#FF5A1F] px-7 py-3.5 text-xs font-extrabold uppercase tracking-wider text-black shadow-[0_0_35px_rgba(255,90,31,0.4)] transition hover:scale-[1.02] hover:bg-orange-400"
-            >
-              <Play className="h-3.5 w-3.5 fill-black" />
-              <span>Launch Studio</span>
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-            <Link
-              href="/pricing"
-              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.03] px-7 py-3.5 text-xs font-bold uppercase tracking-wider text-zinc-200 transition hover:bg-white/[0.08]"
-            >
-              <span>View Plans</span>
-            </Link>
+            {user ? (
+              <Link
+                href="/studio"
+                className="inline-flex items-center gap-2.5 rounded-full bg-[#FF5A1F] px-7 py-3.5 text-xs font-extrabold uppercase tracking-wider text-black shadow-[0_0_35px_rgba(255,90,31,0.4)] transition hover:scale-[1.02] hover:bg-orange-400"
+              >
+                <Play className="h-3.5 w-3.5 fill-black" />
+                <span>Open Studio</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            ) : (
+              <>
+                <Link
+                  href="/signup"
+                  className="inline-flex items-center gap-2.5 rounded-full bg-[#FF5A1F] px-7 py-3.5 text-xs font-extrabold uppercase tracking-wider text-black shadow-[0_0_35px_rgba(255,90,31,0.4)] transition hover:scale-[1.02] hover:bg-orange-400"
+                >
+                  <Play className="h-3.5 w-3.5 fill-black" />
+                  <span>Get Started</span>
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+                <Link
+                  href="/login"
+                  className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.03] px-7 py-3.5 text-xs font-bold uppercase tracking-wider text-zinc-200 transition hover:bg-white/[0.08]"
+                >
+                  <span>Sign In</span>
+                </Link>
+              </>
+            )}
           </div>
         </div>
 
@@ -175,6 +190,66 @@ export default function HomePage() {
           ))}
         </section>
       </main>
+
+      {/* Footer with Instagram & Support */}
+      <footer className="border-t border-white/[0.07] bg-[#050506]">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-8 text-xs text-zinc-400 sm:px-6">
+          <div className="flex items-center gap-2.5">
+            <img
+              src="/honyme-logo.jpg"
+              alt={publicSettings.siteName}
+              className="h-6 w-6 rounded-md object-cover"
+            />
+            <span className="font-bold text-white">{publicSettings.siteName}</span>
+            <span className="text-zinc-600">•</span>
+            <span>AI Cinema Studio</span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-5">
+            <a
+              href={publicSettings.instagramUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-zinc-300 transition hover:text-[#FF5A1F]"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="h-4 w-4"
+              >
+                <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+              </svg>
+              <span>@honyme.online</span>
+            </a>
+
+            {publicSettings.supportEmail && (
+              <a
+                href={`mailto:${publicSettings.supportEmail}`}
+                className="inline-flex items-center gap-1.5 text-zinc-300 transition hover:text-white"
+              >
+                <Mail className="h-3.5 w-3.5" />
+                <span>{publicSettings.supportEmail}</span>
+              </a>
+            )}
+
+            {publicSettings.supportPhone && (
+              <a
+                href={`tel:${publicSettings.supportPhone}`}
+                className="inline-flex items-center gap-1.5 text-zinc-300 transition hover:text-white"
+              >
+                <Phone className="h-3.5 w-3.5" />
+                <span>{publicSettings.supportPhone}</span>
+              </a>
+            )}
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

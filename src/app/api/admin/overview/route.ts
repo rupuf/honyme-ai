@@ -11,7 +11,7 @@ export async function GET() {
     return NextResponse.json({ error: "Admin access required." }, { status: 403 });
   }
 
-  const [users, projectsCountRow, cacheCountRow, reports, settings, workerSessions, userSessions, jobs] =
+  const [users, projectsCountRow, cacheCountRow, reports, settings, workerSessions, userSessions, jobs, plans] =
     await Promise.all([
       dbAll<DbUserRow>("SELECT * FROM honyme_users ORDER BY created_at DESC LIMIT 100"),
       dbGet<{ cnt: string | number }>("SELECT COUNT(*) as cnt FROM honyme_projects"),
@@ -49,6 +49,13 @@ export async function GET() {
         video_source: string;
         created_at: string;
       }>("SELECT job_id, user_id, session_id, prompt, format, status, video_source, created_at FROM honyme_jobs ORDER BY created_at DESC LIMIT 50"),
+      dbAll<{
+        plan_id: string;
+        name: string;
+        price: number;
+        videos_per_day: number;
+        max_seconds: number;
+      }>("SELECT * FROM honyme_plans ORDER BY price ASC"),
     ]);
 
   const publicUsers = users.map(toUserPublic);
@@ -69,6 +76,7 @@ export async function GET() {
     workerSessions,
     userSessions,
     jobs,
+    plans,
     settings,
   });
 }

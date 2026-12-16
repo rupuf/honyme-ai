@@ -31,29 +31,33 @@ export default function Navbar() {
         </Link>
 
         <nav className="flex items-center gap-1.5 sm:gap-3">
-          <Link
-            href="/studio"
-            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition ${
-              pathname === "/studio"
-                ? "bg-[#FF5A1F] text-black shadow-[0_0_20px_rgba(255,90,31,0.4)]"
-                : "text-zinc-300 hover:bg-white/[0.06] hover:text-white"
-            }`}
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>Studio</span>
-          </Link>
+          {user && (
+            <>
+              <Link
+                href="/studio"
+                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition ${
+                  pathname === "/studio"
+                    ? "bg-[#FF5A1F] text-black shadow-[0_0_20px_rgba(255,90,31,0.4)]"
+                    : "text-zinc-300 hover:bg-white/[0.06] hover:text-white"
+                }`}
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Studio</span>
+              </Link>
 
-          <Link
-            href="/history"
-            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-              pathname === "/history"
-                ? "bg-white/15 text-white"
-                : "text-zinc-400 hover:bg-white/[0.06] hover:text-white"
-            }`}
-          >
-            <History className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Projects</span>
-          </Link>
+              <Link
+                href="/history"
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                  pathname === "/history"
+                    ? "bg-white/15 text-white"
+                    : "text-zinc-400 hover:bg-white/[0.06] hover:text-white"
+                }`}
+              >
+                <History className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Projects</span>
+              </Link>
+            </>
+          )}
 
           <Link
             href="/pricing"

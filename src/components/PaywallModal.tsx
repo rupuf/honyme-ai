@@ -7,6 +7,7 @@ import { useAuth } from "./AuthProvider";
 interface PaywallModalProps {
   open: boolean;
   onClose: () => void;
+  planId?: string;
 }
 
 interface RazorpayWindow extends Window {
@@ -25,7 +26,7 @@ function loadRazorpayScript(): Promise<boolean> {
   });
 }
 
-export default function PaywallModal({ open, onClose }: PaywallModalProps) {
+export default function PaywallModal({ open, onClose, planId = "pro" }: PaywallModalProps) {
   const { publicSettings, refreshAuth } = useAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,7 +41,11 @@ export default function PaywallModal({ open, onClose }: PaywallModalProps) {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch("/api/billing/create-order", { method: "POST" });
+      const res = await fetch("/api/billing/create-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ planId }),
+      });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Unable to start checkout.");
 
